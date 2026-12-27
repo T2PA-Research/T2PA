@@ -1,0 +1,67 @@
+{
+  "title": "Zero-Shot Detection of LLM-Generated Text using Temperature Sensitivity",
+  "venue": "ACL 2026 main, long paper",
+  "publication": "https://aclanthology.org/2026.acl-long.1748/",
+  "known_reference": true,
+  "detector": "RPA",
+  "settings": {
+    "slack": 0.75,
+    "abstain": 0.375,
+    "strength": 0.375,
+    "attention_floor": 0.25
+  },
+  "counts": {
+    "L01": 363,
+    "L02": 512,
+    "L03": 79,
+    "L04": 960,
+    "L05": 1020,
+    "L06": 992,
+    "L07": 1500
+  },
+  "choice": "entropy|0.0|0.75|0.375|0.375",
+  "draws": 4096,
+  "seed_history": 1283891,
+  "seed_new": 1283892,
+  "design_folds": [
+    0,
+    1,
+    2
+  ],
+  "held_folds": [
+    3,
+    4
+  ],
+  "stages": {
+    "select": "2026-12-26T15:07:08.596937+00:00",
+    "confirm": "2026-12-26T15:18:32.066511+00:00",
+    "ready": "2026-12-26T15:22:59.436155+00:00",
+    "terminal": "2026-12-26T15:25:23.157005+00:00"
+  },
+  "comparison": "Same released NTS and joint-variance readings. Additional evaluation compares only with released NTS.",
+  "main_min": [
+    16,
+    19,
+    23
+  ],
+  "main_counts": [
+    17,
+    21,
+    25
+  ],
+  "fresh_min": 9,
+  "fresh_count": 10,
+  "means": [
+    "average of domain AUROCs",
+    "mean of pooled AUROCs",
+    "mean of pooled F1"
+  ],
+  "required": "All three gains positive for each panel. Positive lower limit on the paired mean pooled AUROC change. Positive AUROC increment over the variant without reverse evidence.",
+  "descriptive": "Appendix F1, simultaneous bands, cohort adjustments, transfer, edits and unperturbed parents are supplementary. Companion scores are comparisons, never target substitutions.",
+  "additional_permutation": 509611,
+  "identity_seeds": [
+    718061,
+    886307,
+    478741
+  ]
+}

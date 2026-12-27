@@ -1,0 +1,13 @@
+{
+  "time": "2026-12-26T15:51:14.088279+00:00",
+  "locked": "2026-12-26T15:25:23.157005+00:00",
+  "historical": true,
+  "matched": true,
+  "mechanism": true,
+  "wins": 10,
+  "domains": 8,
+  "mean_domain_pp": 2.6863870349751906,
+  "auc_gain": 2.3267064946898786,
+  "f1_gain": 2.4988094009906203,
+  "eligible": true
+}
