@@ -1,7 +1,7 @@
 """Shared access to the frozen aggregate records.
 
 Machine keys in the records predate the final method names:
-    rpa -> T2PA,  crc -> MoTaR,  tdp -> TORC,  r0 -> NTS (released code).
+    rpa -> T2PA,  r0 -> NTS (released code).
 """
 from pathlib import Path
 import os
@@ -27,7 +27,7 @@ TASK = {"R2": "RAID", "H3": "HART L3", "H2": "HART L2", "H1": "HART L1", "macro"
 NAME = {"entropy_native": "Entropy", "logp_native": "LogPPL", "rank_native": "Log-Rank",
         "lrr_bf16": r"LRR$^{\ast}$", "lrr_native": r"LRR, float mean", "fast": r"Fast-DetectGPT$^{\dagger}$",
         "binoculars": r"Binoculars$^{\dagger}$", "irm": r"IRM$^{\dagger}$", "fastsame": "Fast, one model",
-        "temp07": "TempTest", "cpd": "CPD", "self_repeat": "Repeat", "crc": "MoTaR", "tdp": "TORC",
+        "temp07": "TempTest", "self_repeat": "Repeat",
         "r0": "NTS", "meanstd": "NTS, float32", "eq7": "NTS, joint", "rpa": "T2PA",
         "forward": "Forward only", "reverse": "Reverse only"}
 SEVEN = ["entropy_native", "logp_native", "rank_native", "lrr_bf16", "fast", "binoculars", "irm"]

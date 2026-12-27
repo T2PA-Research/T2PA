@@ -11,10 +11,8 @@ import pandas as pd
 import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from detectors import encode, source_nts
-from rank_contrast import score_logits
 from assignment import score_logits as rpa_score
 from benchmark import rows
-from thermal import score_logits as tdp_logits
 
 
 @torch.inference_mode()
@@ -22,11 +20,7 @@ def measure(m, tk, text, method):
     ids = encode(tk, text).to(m.device)
     x = ids[None, :]
     z = m(input_ids=x, attention_mask=torch.ones_like(x)).logits[0, :-1]
-    if method == "tdp":
-        value = tdp_logits(z, ids[1:])
-    elif method == "crc":
-        value = score_logits(z, ids[1:])
-    elif method == "r0":
+    if method == "r0":
         value = source_nts(z, ids[1:])
     elif method == "rpa":
         value = rpa_score(z, ids[1:])
@@ -59,7 +53,7 @@ def summarize(df):
 
 
 def collection(nts):
-    # 72 development inputs from each corpus, 144 total, balanced permutations of the four methods.
+    # 72 development inputs from each corpus, 144 total, balanced permutations of the two methods.
     items = []
     gen = np.random.default_rng(101033)
     for k in ["R_dev", "H_dev"]:
@@ -112,7 +106,7 @@ def main():
     torch.cuda.synchronize()
     elapsed = time.perf_counter() - tic
     samples = collection(a.nts)
-    methods = ("r0", "crc", "rpa", "tdp")
+    methods = ("r0", "rpa")
     for key in methods:
         for _, _, text in samples[:6]:
             measure(m, tk, text, key)

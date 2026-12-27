@@ -12,12 +12,10 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from detectors import encode, source_nts
 from assignment import score_logits as rpa_logits
-from thermal import score_logits
-from rank_contrast import score_logits as rank_score
 from benchmark import rows
 from human import entries
 
-KEYS = ("r0", "tdp", "crc", "rpa")
+KEYS = ("r0", "rpa")
 SPLIT_ORDER = (
     "R_dev",
     "H_dev",
@@ -48,8 +46,6 @@ def one(m, ids):
     scores = np.array(
         [
             source_nts(logits, y),
-            score_logits(logits, y),
-            rank_score(logits, y),
             rpa_logits(logits, y),
         ]
     )

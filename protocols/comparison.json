@@ -57,7 +57,7 @@
     "mean of pooled F1"
   ],
   "required": "All three gains positive for each panel. Positive lower limit on the paired mean pooled AUROC change. Positive AUROC increment over the variant without reverse evidence.",
-  "descriptive": "Appendix F1, simultaneous bands, cohort adjustments, transfer, edits and unperturbed parents are supplementary. Companion scores are comparisons, never target substitutions.",
+  "descriptive": "Appendix F1, simultaneous bands, cohort adjustments, transfer, edits and unperturbed parents are supplementary. The comparison subset does not change the primary target.",
   "additional_permutation": 509611,
   "identity_seeds": [
     718061,

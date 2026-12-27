@@ -2,7 +2,7 @@
 
 RAID receives weight 1/2 and each HART task 1/6. The primary paired source-group draws
 are regenerated with the committed directions and thresholds. The script first requires
-agreement with the 40 archived primary interval rows for these detectors, then reweights
+agreement with the 20 archived primary interval rows for these detectors, then reweights
 the task differences within each draw and compares the result with
 results/followup/equal_corpora.csv. It writes no files.
 """
@@ -16,7 +16,7 @@ from historical import read, rule_map, structure, token_data
 from paired import bootstrap
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
-METHODS = ("rpa", "r0", "tdp", "crc", "forward")
+METHODS = ("rpa", "r0", "forward")
 WEIGHTS = np.array([1 / 2, 1 / 6, 1 / 6, 1 / 6])  # order of TASKS: R2, H3, H2, H1
 SEED, DRAWS = 1283891, 4096
 KEYS = ["method", "reference", "groups", "task", "statistic"]
@@ -45,8 +45,8 @@ def check_primary(table):
     old = read(RESULTS / "historical_intervals.csv")
     old = old[old.reference.isin(METHODS[1:])]
     a, b = (x.sort_values(KEYS).reset_index(drop=True) for x in (old, table[old.columns]))
-    if len(a) != 40 or a.duplicated(KEYS).any():
-        raise ValueError("expected 40 archived primary rows")
+    if len(a) != 20 or a.duplicated(KEYS).any():
+        raise ValueError("expected 20 archived primary rows")
     pd.testing.assert_frame_equal(a, b, rtol=0, atol=5e-12)
     return len(a)
 
@@ -70,9 +70,9 @@ def reweight(info):
 
 
 def check_weighted(table):
-    """Agreement to the ten stored decimals, for the same four rows in the same order."""
+    """Agreement to the ten stored decimals, for the same two rows in the same order."""
     old = read(RESULTS / "followup" / "equal_corpora.csv")
-    if len(old) != 4 or list(old) != list(table):
+    if len(old) != 2 or list(old) != list(table):
         raise ValueError("unexpected equal-corpus file")
     pd.testing.assert_frame_equal(old, table, rtol=0, atol=5.1e-11)
 

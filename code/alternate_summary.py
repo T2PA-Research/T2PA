@@ -14,7 +14,7 @@ from historical import read, fit_rules, rule_map, structure
 from grouped import prep, curves, bootstrap_groups
 from operating import low_false_positive, wilson
 
-ORDER = ["rpa", "r0", "crc", "tdp"]
+ORDER = ["rpa", "r0"]
 
 
 def packet(root, k):

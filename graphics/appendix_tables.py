@@ -7,7 +7,7 @@ from make_tables import ci, d, f, original, matched, row, rules, span, write
 DOMAINS = {"news": "News", "books": "Books", "wiki": "Wiki", "abstracts": "Abstracts", "reddit": "Reddit",
            "recipes": "Recipes", "poetry": "Poetry", "reviews": "Reviews", "arxiv": "arXiv",
            "writing": "Writing", "essay": "Essay", "ALL": "Pooled"}
-FOUR = ["r0", "crc", "tdp", "rpa"]
+SCORES = ["r0", "rpa"]
 
 
 def domains():
@@ -112,7 +112,7 @@ def identity():
 def native():
     i = follow("external_intervals")
     names = ["entropy_native", "logp_native", "rank_native", "lrr_bf16", "lrr_ratio", "fast", "binoculars", "irm",
-             None, "cpd", None, "r0", "crc", "tdp", "rpa"]
+             None, "r0", "rpa"]
     label = dict(NAME, lrr_ratio="LRR, float mean")
     n = main("new_intervals")
     b = [row("", span(5, "Matched operation"), span(5, "Unmodified parents")), rules((2, 6), (7, 11)),
@@ -129,7 +129,7 @@ def native():
             if k == "rpa":
                 cells += ["", ""]
             else:
-                src = n if k in ("cpd", "r0", "crc", "tdp") else i
+                src = n if k == "r0" else i
                 r = one(src, split=s, reference=k, metric="auc")
                 cells += [d(r.delta_pp), ci(r)]
         b.append(row(label[k], *cells))
@@ -144,7 +144,7 @@ def thresholds():
          rules((3, 6), (7, 10)), row("Sample", "Detector", *["Cut", "FPR", "Recall", "F1"] * 2)]
     for split, q in [("test", x) for x in TASKS] + [("matched", "R2"), ("parent", "R2")]:
         b.append(r"\midrule")
-        for i, m in enumerate(["r0", "crc", "tdp", "cpd", "rpa"]):
+        for i, m in enumerate(["r0", "rpa"]):
             cells = []
             for k in keys:
                 g = pol[k]
@@ -162,14 +162,18 @@ def evobench():
     t = main("transfer").query("split=='E_all'").set_index(["method", "domain", "model"])
     g = {"Meta-Llama-3.3-70B-Instruct": "Llama 3.3", "chatgpt-4o-latest": "ChatGPT-4o",
          "claude-3-5-sonnet-20241022": "Claude 3.5", "gemini-1.5-flash-latest": "Gemini 1.5", "ALL": "All"}
-    ms = ["r0", "crc", "tdp", "cpd", "rpa"]
-    b = [row("", "", span(5, "AUROC"), span(5, "F1")), rules((3, 7), (8, 12)),
-         row("Domain", "Generator", *[NAME[m] for m in ms] * 2)]
+    ms = ["r0", "rpa"]
+    b = [row("", "", span(3, "AUROC"), span(3, "F1")), rules((3, 5), (6, 8)),
+         row("Domain", "Generator", *[NAME[ms[0]], NAME[ms[1]], r"$\Delta$"] * 2)]
     for dom, lab in (("writing", "Writing"), ("xsum", "XSum"), ("ALL", "Both")):
         b.append(r"\midrule")
         for i, k in enumerate(g if dom != "ALL" else ["ALL"]):
-            b.append(row(lab if i == 0 else "", g[k], *[f(t.loc[(m, dom, k), v]) for v in ("auc", "f1") for m in ms]))
-    write("evobench", "ll" + "r" * 10, b, 3)
+            cells = []
+            for v in ("auc","f1"):
+                old,new = [t.loc[(m,dom,k),v] for m in ms]
+                cells += [f(old), f(new), d(100*(new-old))]
+            b.append(row(lab if i == 0 else "", g[k], *cells))
+    write("evobench", "ll" + "r" * 6, b, 3)
 
 
 def languages():
@@ -203,7 +207,7 @@ def essays():
 def timing():
     t = main("timing_summary").set_index("method")
     b = [row("Detector", "Median", "Mean", "P95", "Peak MiB"), r"\midrule"]
-    for m in FOUR:
+    for m in SCORES:
         r = t.loc[m]
         b.append(row(NAME[m], f"{r.median_ms:.1f}", f"{r.mean_ms:.1f}", f"{r.p95_ms:.1f}", f"{r.peak_mib:,.0f}"))
     write("timing", "lrrrr", b, 4)
@@ -225,10 +229,10 @@ def strata():
         g = t[t.category == cat].set_index(["stratum", "method"])
         keys = sorted(set(g.index.get_level_values(0)), key=lambda k: lab.get(k, k).lower())
         head = {"domain": "Domain", "view": "Operation", "generator": "Generator"}[cat]
-        b = [row(head, "Pairs", *[NAME[m] for m in FOUR]), r"\midrule"]
+        b = [row(head, "Pairs", *[NAME[m] for m in SCORES], r"$\Delta$"), r"\midrule"]
         for k in keys:
-            b.append(row(lab.get(k, k), int(g.loc[(k, "rpa"), "n_pairs"]), *[f(g.loc[(k, m), "auc"]) for m in FOUR]))
-        write(name, "lrrrrr", b, 2.5)
+            b.append(row(lab.get(k, k), int(g.loc[(k, "rpa"), "n_pairs"]), *[f(g.loc[(k, m), "auc"]) for m in SCORES], d(100*(g.loc[(k,"rpa"), "auc"]-g.loc[(k,"r0"), "auc"]))))
+        write(name, "lrrrr", b, 2.5)
 
 
 def small():
@@ -250,7 +254,7 @@ def versions():
     t = main("origin_contrasts").query("domain=='ALL'").set_index(["method", "negative", "positive"])
     pairs = [("H", "G"), ("H", "G-edit"), ("H-edit", "G"), ("H-edit", "G-edit")]
     b = [row("Detector", "$H, G$", r"$H, G^{\ast}$", r"$H^{\ast}, G$", r"$H^{\ast}, G^{\ast}$"), r"\midrule"]
-    for m in ["r0", "crc", "tdp", "cpd", None, "forward", "reverse", "rpa"]:
+    for m in ["r0", None, "forward", "reverse", "rpa"]:
         b.append(r"\midrule" if m is None else row(NAME[m], *[f"{100*t.loc[(m, *q), 'same_source']:.2f}" for q in pairs]))
     write("versions", "lrrrr", b, 4)
 

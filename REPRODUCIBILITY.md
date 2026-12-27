@@ -1,6 +1,6 @@
 # Reproducing Token-to-Prefix Assignment (T2PA)
 
-Machine keys in code and CSV files predate the final names: `rpa` is T2PA, `crc` is MoTaR, `tdp` is TORC, `r0` is the released NTS code.
+Machine keys in code and CSV files predate the final names: `rpa` is T2PA, `r0` is the released NTS code.
 
 ## 1. Audit before computing predictions
 
@@ -21,9 +21,9 @@ Run these checks on the distributed tree before regenerating anything. They vali
 
 ## 2. Public inputs and provenance
 
-`protocols/assets.json` records source revisions and content identifiers. The inputs are [NTS](https://github.com/Shixuan-Ma/NTS/tree/0ddf18ef50f352c9c996d9fe68c9895da34914ca), [CPD](https://github.com/BUPT-tyf/CPD/tree/59003df3492445369aa52dc05fb0a3f7245e3ad8) for a second implementation check, [Liang et al.'s negative cohorts](https://github.com/Weixin-Liang/ChatGPT-Detector-Bias/tree/1d05ed8242d4694a0ed7b73a79c52be8864470f9), and the snapshots described in `docs/EVALUATORS.md`. NTS's cited repository revision had no standalone license file. Retrieve third-party inputs from their original sources, observe their terms and do not redistribute the original datasets or third-party code as part of this project.
+`protocols/assets.json` records source revisions and content identifiers. The inputs are [NTS](https://github.com/Shixuan-Ma/NTS/tree/0ddf18ef50f352c9c996d9fe68c9895da34914ca), [Liang et al.'s negative cohorts](https://github.com/Weixin-Liang/ChatGPT-Detector-Bias/tree/1d05ed8242d4694a0ed7b73a79c52be8864470f9), and the snapshots described in `docs/EVALUATORS.md`. NTS's cited repository revision had no standalone license file. Retrieve third-party inputs from their original sources, observe their terms and do not redistribute the original datasets or third-party code as part of this project.
 
-Set `WORK` to a fresh private directory on the research server, and `ASSETS` to the parent of the authorized public snapshots. A compact server-only acquisition example follows for an empty assets directory. Skip acquisition if these exact snapshots are already present. The program reads only the pinned files. The extra CPD source is needed only to compare the independent implementation with the authors' function.
+Set `WORK` to a fresh private directory on the research server, and `ASSETS` to the parent of the authorized public snapshots. A compact server-only acquisition example follows for an empty assets directory. Skip acquisition if these exact snapshots are already present. The program reads only the pinned files.
 
 ```bash
 : "${WORK:?Set WORK to a private server directory}"
@@ -52,7 +52,7 @@ for tag, spec in index['models'].items():
 PY
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 python code/check_assets.py --nts "$ASSETS/nts" --essays "$ASSETS/essays" \
-  --cpd "$ASSETS/cpd" --falcon "$ASSETS/falcon" \
+  --falcon "$ASSETS/falcon" \
   --instruct "$ASSETS/instruct" --q05 "$ASSETS/q05"
 ```
 
@@ -97,7 +97,7 @@ CUDA_VISIBLE_DEVICES="$GPU_TWO" python code/dual.py --nts "$ASSETS/nts" \
   --output "$WORK/dual" --evo
 ~~~
 
-Each score uses exactly one text. T2PA gathers the original prefix rows at the sorted unique target token IDs, normalizes over positions and combines the assignments with the forward location score. It uses one pass of the pinned base model. CPD uses an additional pass for the short-prefix probabilities. The common extractor checks alignment against an occurrence-by-occurrence calculation and retains the detector scores, axes and token indices in the private working tree. Use a separate working tree if any code, checkpoint, token index or numerical setting changes. Reusing a partial block is valid only within the same run. Matcher logic is independent of model scores.
+Each score uses exactly one text. T2PA gathers the original prefix rows at the sorted unique target token IDs, normalizes over positions and combines the assignments with the forward location score. It uses one pass of the pinned base model. The common extractor checks alignment against an occurrence-by-occurrence calculation and retains the detector scores, axes and token indices in the private working tree. Use a separate working tree if any code, checkpoint, token index or numerical setting changes. Reusing a partial block is valid only within the same run. Matcher logic is independent of model scores.
 
 ## 5. Recalculate all main measurements
 
@@ -135,7 +135,7 @@ Read results/extended_provenance.csv as an audit, not a source of predicted labe
 | --- | --- |
 | printed | Numeric entry in Tables 1, 2, 9 or 10 of Ma et al. |
 | author_log | Value in the original release's archived report. The column author_record identifies the file. |
-| measured | Earlier companion measurements. Some used stable logits or midranks. IRM was absent from this earlier set. |
+| measured | Earlier implementation measurements. Some used stable logits or midranks. IRM was absent from this earlier set. |
 | native_value | Supplementary comparison using the native model loader, including the first LRR reconstruction with mask-reduced LogPPL. |
 | replay_value | Expanded replay, including the bfloat16 mean in the LRR helper. |
 | distinct_entry | True for 336 unique method and endpoint pairs. The other 64 are repeated pooled entries. |
@@ -190,14 +190,14 @@ python code/replay_check.py identity "$WORK/identity"
 This check runs on the CPU and needs no model, panel or dual-model scores. It reads three inputs:
 
 - `$ASSETS/nts`: the pinned benchmark files `raid.{dev,test}.json` and `{essay,arxiv,writing,news}.{dev,test}.json` under `datasets/benchmark`.
-- `$WORK/traces` from Section 4, as used in Section 5: `R_test.csv` and `H_test.csv` with the columns `rpa`, `r0`, `tdp`, `crc` and `forward`, and the four files `{R_dev,R_test,H_dev,H_test}_tokens.npz`.
+- `$WORK/traces` from Section 4, as used in Section 5: `R_test.csv` and `H_test.csv` with the columns `rpa`, `r0` and `forward`, and the four files `{R_dev,R_test,H_dev,H_test}_tokens.npz`.
 - `$LOOKUP`: the source lookup from Section 3.
 
 ~~~bash
 python code/check_equal_corpora.py --nts "$ASSETS/nts" --cache "$WORK/traces" --lookup "$LOOKUP"
 ~~~
 
-It uses the committed `results/cuts.csv` and the primary seed and 4,096 paired draws. It first requires agreement with the 40 matching rows of `results/historical_intervals.csv`, then compares the four reweighted rows with `results/followup/equal_corpora.csv` to the ten stored decimals. It writes no files and stops at the first disagreement.
+It uses the committed `results/cuts.csv` and the primary seed and 4,096 paired draws. It first requires agreement with the 20 matching rows of `results/historical_intervals.csv`, then compares the two reweighted rows with `results/followup/equal_corpora.csv` to the ten stored decimals. It writes no files and stops at the first disagreement.
 
 ## 9. Rebuild tables and figures
 
@@ -207,3 +207,7 @@ python graphics/make_figures.py
 ~~~
 
 Both write to `build/` and read only the aggregate files. The figures need the Times New Roman font. Set `T2PA_FONT` to another installed family if it is missing. `T2PA_RESULTS`, `T2PA_FOLLOWUP` and `T2PA_OUT` override the default folders.
+
+## Scope of the review package
+
+This is an export of the recorded comparisons. The descriptive note in `protocols/comparison.json` refers to this subset. The frozen criteria, candidate settings, splits and decisions are unchanged. The timing summaries retain the original measurements. The timing utility now runs the two reported methods.

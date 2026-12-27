@@ -6,15 +6,13 @@ import argparse
 import numpy as np
 import pandas as pd
 import torch
-from thermal import score_logits, moments, profile
-from detectors import source_nts, cpd_one, encode
-from assignment import score_logits as rpa
-from rank_contrast import score_logits as crc
+from detectors import source_nts, encode
+from assignment import from_logits, score_logits as rpa
 from operating import wilson, low_false_positive
 from benchmark import rows, target
 from thresholds import fit
 
-METHODS = ("rpa", "tdp", "r0", "crc", "cpd")
+METHODS = ("rpa", "r0")
 
 
 def entries(root):
@@ -41,9 +39,9 @@ def score_humans(model, tk, root, output):
             x = ids[None, :]
             z = model(input_ids=x, attention_mask=torch.ones_like(x)).logits[0, :-1]
             y = ids[1:]
-            val = score_logits(z, y)
+            val = rpa(z, y)
             if i < 4:
-                check = profile(moments(z, y, block=80), [0, len(y)])["score"][0]
+                check = from_logits(z, y, block=64)[0]["rpa"]
                 np.testing.assert_allclose(val, check, atol=1.0e-10, rtol=0)
             data.append(
                 dict(
@@ -51,11 +49,8 @@ def score_humans(model, tk, root, output):
                     within=i,
                     first=t not in seen,
                     n_tokens=len(ids),
-                    tdp=val,
-                    rpa=rpa(z, y),
+                    rpa=val,
                     r0=source_nts(z, y),
-                    crc=crc(z, y),
-                    cpd=cpd_one(model, ids, z),
                 )
             )
             seen.add(t)

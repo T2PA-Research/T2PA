@@ -36,7 +36,7 @@ def counts(t):
 
 def original():
     t = read("historical_all")
-    assert len(t) == 1008 and not t.duplicated(["task", "domain", "method"]).any()
+    assert len(t) == 936 and t.method.nunique()==39 and not t.duplicated(["task", "domain", "method"]).any()
     counts(t)
     for label, g in hist().groupby(["task", "method"]):
         for k in ["tp", "fp", "n", "positive"]:
@@ -201,14 +201,14 @@ def secondary():
         close(wilson(v.fp, v.n), (v.low, v.high))
     t = read("timing_summary")
     assert (
-        len(t) == 4
+        len(t) == 2 and set(t.method)=={"r0","rpa"}
         and t.n_texts.eq(144).all()
         and t.n_runs.eq(288).all()
         and t.forward_calls.eq(288).all()
     )
     num = read("numeric_audit")
     assert (
-        len(num) == 168
+        len(num) == 156 and num.method.nunique()==39
         and num.flips.eq(0).all()
         and num.query("method=='rpa'").absolute_max.max() < 9e-15
     )

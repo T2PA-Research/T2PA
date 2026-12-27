@@ -23,9 +23,6 @@ DRAWN = [
     "rpa",
     "r0",
     "eq7",
-    "tdp",
-    "crc",
-    "cpd",
     "forward",
     "reverse",
     "no_cap",
@@ -137,9 +134,6 @@ def old_table(cells):
             candidate=value("rpa"),
             r0=value("r0"),
             eq7=value("eq7"),
-            tdp=value("tdp"),
-            crc=value("crc"),
-            cpd=value("cpd"),
         )
         res["strict_win"] = (
             res["candidate"] > max(res["reference"] + h, res["r0"]) + 1e-12
@@ -249,7 +243,7 @@ def main():
                 for r in split(t, f[k], y[k][t], v[k][m].values, cfg[m, t])
             )
     cells = pd.DataFrame(data)
-    assert len(cells) == 42 * 24
+    assert len(cells) == 39 * 24 and cells.method.nunique() == 39
     table, gate, means = old_table(cells)
     for name, d in [
         ("historical_all", cells),
@@ -267,7 +261,7 @@ def main():
         y,
         v,
         frame,
-        ["r0", "eq7", "crc", "tdp"],
+        ["r0", "eq7"],
         "rpa",
         variants=["source"],
         draws=4096,

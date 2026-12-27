@@ -55,7 +55,7 @@ def matched(split="matched"):
 def comparison():
     t = original().query("domain=='ALL'").set_index(["method", "task"])
     m = matched()
-    names = SEVEN + ["cpd", "crc", "tdp", "r0", "rpa"]
+    names = SEVEN + ["r0", "rpa"]
     vals = []
     for k in names:
         x = np.array([[t.loc[(k, q), "auc"], t.loc[(k, q), "f1"]] for q in TASKS])
@@ -65,7 +65,7 @@ def comparison():
     b = [row("", *[span(2, TASK[q]) for q in TASKS], span(2, "Mean"), span(2, "Matched")),
          rules(*[(i, i + 1) for i in range(2, 14, 2)]), row("Detector", *["AUC", "F1"] * 6), r"\midrule"]
     for k, line in zip(names, vals):
-        if k in ("cpd", "crc", "r0"):
+        if k == "r0":
             b.append(r"\midrule")
         cells = []
         for j, x in enumerate(line):
@@ -83,7 +83,7 @@ def contrasts():
     h = main("historical_intervals")
     n = main("new_intervals")
     i = follow("identity_ci")
-    rows = [("NTS", "r0"), ("MoTaR", "crc"), ("TORC", "tdp"), None,
+    rows = [("NTS", "r0"), None,
             ("Forward only", "forward"), ("Reverse only", "reverse"), None,
             ("Perm., free", "free"), ("Perm., equal", "frequency"), None,
             ("Flat $q_w$", "uniform_prior"), ("Rotated $q_w$", "rotate"), None,
@@ -113,7 +113,7 @@ def evaluators():
     evo = main("transfer")
     evo = evo[(evo.split == "E_all") & (evo.domain == "ALL") & (evo.model == "ALL")].set_index("method")
     small = {}
-    for m in ["r0", "crc", "tdp", "rpa"]:
+    for m in ["r0", "rpa"]:
         q = []
         for split in ["macro", "matched", "parent", "E_all"]:
             g = p[(p.split == split) & (p.metric == "auc")]

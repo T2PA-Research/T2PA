@@ -13,9 +13,8 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from features import trace, COLS
 from benchmark import SPLITS, rows
-from detectors import encode, source_nts, cpd_one
+from detectors import encode, source_nts
 from candidate_suite import controls
-from thermal import profile
 from assignment import from_logits, apply_matrix
 
 EXTRA = ("E_all", "X_ar", "X_es", "X_fr", "X_zh")
@@ -32,7 +31,7 @@ def texts(nts, key, panel):
 
 
 @torch.inference_mode()
-def single(model, seq, cpd=True, check=False):
+def single(model, seq, check=False):
     if (
         model.training
         or seq.ndim != 1
@@ -64,10 +63,7 @@ def single(model, seq, cpd=True, check=False):
             np.testing.assert_allclose(v, val[k], atol=2e-10, rtol=1e-12)
     edge = np.array([0, len(y)])
     val.update({nm: q[0] for nm, q in controls(d, edge).items()})
-    val["tdp"] = profile(d, edge)["score"][0]
     val["r0"] = source_nts(z, y)
-    if cpd:
-        val["cpd"] = cpd_one(model, ids, z)
     if not np.isfinite(list(val.values()) + list(axis.values())).all():
         raise ArithmeticError("nonfinite prediction")
     return val, axis
@@ -76,7 +72,6 @@ def single(model, seq, cpd=True, check=False):
 def blocks(model, tk, key, docs, out):
     path = out / key
     path.mkdir(parents=True, exist_ok=True)
-    cpd = not key.startswith("X_")
     for i in range(0, len(docs), 48):
         j = min(len(docs), i + 48)
         seqs = [encode(tk, t) for t in docs[i:j]]
@@ -84,7 +79,7 @@ def blocks(model, tk, key, docs, out):
         ids = np.concatenate([x.numpy() for x in seqs])
         p = path / f"chunk-{i:05d}.npz"
         if not p.exists():
-            pairs = [single(model, x, cpd, k == 0) for k, x in enumerate(seqs)]
+            pairs = [single(model, x, check=k == 0) for k, x in enumerate(seqs)]
             a, b = [pd.DataFrame(z) for z in zip(*pairs)]
             part = p.with_suffix(".partial")
             with part.open("wb") as f:
@@ -103,7 +98,7 @@ def blocks(model, tk, key, docs, out):
             np.testing.assert_array_equal(z["offset"], ptr)
             a = pd.DataFrame(z["score"], columns=z["keys"].tolist())
             b = pd.DataFrame(z["detail"], columns=z["fields"].tolist())
-            assert a.shape == (len(seqs), 39 + int(cpd)) and b.shape == (len(seqs), 10)
+            assert a.shape == (len(seqs), 37) and b.shape == (len(seqs), 10)
             assert a.columns.is_unique and b.columns.is_unique
             np.testing.assert_array_equal(np.diff(ptr) - 1, b.positions)
             yield a, b, ids, ptr

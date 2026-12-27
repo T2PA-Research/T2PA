@@ -115,7 +115,7 @@ def separate(ax, clearance=.5):
 def revision():
     t = main("origin_contrasts").query("domain=='ALL'")
     pairs = [("H", "G", "Neither"), ("H-edit", "G", "Human draft"), ("H", "G-edit", "Machine draft"), ("H-edit", "G-edit", "Both")]
-    marks = [("Forward only", "forward", GREY, "x"), ("Reverse only", "reverse", ORANGE, "^"), ("T2PA", "rpa", BLUE, "o"), ("CPD", "cpd", INK, "D")]
+    marks = [("Forward only", "forward", GREY, "x"), ("Reverse only", "reverse", ORANGE, "^"), ("T2PA", "rpa", BLUE, "o"), ("NTS", "r0", INK, "D")]
     lane_gap, row = 8.8, 37.0        # bp, wide enough to separate all marker boxes
     H = 62 + 4 * row
     fig = figure(COLUMN, H)

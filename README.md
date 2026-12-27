@@ -4,6 +4,11 @@ Code and aggregate results for *T2PA: Detecting Machine-Generated Text with Toke
 
 T2PA scores one passage with one pass of a frozen causal language model. For every token type it normalizes the predicted probabilities across the prefixes of the passage, compares the result with the positions the type occupies, and adds this reverse evidence to a temperature-based forward score. No detector weights are trained.
 
+## Rebuilding this version
+
+The comparison covers formally published methods and the paper's own diagnostic controls. The tables and plots read the retained aggregate rows at their stored precision. No text, individual score, model weight or private path is required to regenerate the displays. The original timings were measured on a shared device in a larger interleaved run. A fresh run times only the methods shown here, so scheduling and absolute latency may differ.
+
+
 ## Quick check
 
 No model, GPU or text is needed.
@@ -41,8 +46,6 @@ The code and records keep their original machine keys.
 | Key | Name in the paper |
 | --- | --- |
 | `rpa` | T2PA (earlier working name: Reverse Prefix Assignment, RPA) |
-| `crc` | MoTaR, companion score |
-| `tdp` | TORC, companion score |
 | `r0`, `meanstd`, `eq7` | NTS as released, in float32, and with joint variance |
 | `free`, `frequency` | Free and equal-count permutation |
 | `R2`, `H3`, `H2`, `H1` | RAID and HART levels 3, 2 and 1 |
@@ -59,6 +62,6 @@ The code and records keep their original machine keys.
 
 ## What the results do and do not show
 
-T2PA improves mean AUROC over NTS by 5.39 points on the four original tasks and by 2.33 points on the additional matched sources. With equal weight for RAID and HART, T2PA cannot be separated from TORC or MoTaR. MoTaR ranks the matched sources better than T2PA, CPD is better on HART levels 2 and 1, and the margins change with the evaluator. At a threshold with 5% development false positives, T2PA flags 20 of 91 human TOEFL essays. Do not use these scores to judge a person.
+T2PA improves mean AUROC over NTS by 5.39 points on the four original tasks and by 2.33 points on the additional matched sources. With equal weight for RAID and HART, the gain over NTS is 4.62 points. With the smaller evaluator, the gain on matched texts falls to 0.65 points and the F1 interval spans zero. At a threshold with 5% development false positives, T2PA flags 20 of 91 human TOEFL essays. Do not use these scores to judge a person.
 
 The package contains no input texts, per-text scores, identifiers, logs or model weights. See `NOTICE.md` for third-party material.

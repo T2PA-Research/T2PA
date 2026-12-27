@@ -1,8 +1,7 @@
-"""Companion controls on the same unpadded prefix sequence."""
+"""Reference scores on the same unpadded prefix sequence."""
 
 import numpy as np
-from thermal import GAP
-from rank_contrast import score_many as score_crc
+from assignment import GAP
 
 
 def controls(x, ptr):
@@ -25,7 +24,6 @@ def controls(x, ptr):
     lp = avg(x["logp"])
     assert np.all(rank > 0)
     return dict(
-        crc=score_crc(x, o),
         meanstd=num / sd,
         eq7=num / joint,
         fastsame=avg(r) * np.sqrt(L / avg(v)),
