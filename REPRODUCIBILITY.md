@@ -199,14 +199,20 @@ python code/check_equal_corpora.py --nts "$ASSETS/nts" --cache "$WORK/traces" --
 
 It uses the committed `results/cuts.csv` and the primary seed and 4,096 paired draws. It first requires agreement with the 20 matching rows of `results/historical_intervals.csv`, then compares the two reweighted rows with `results/followup/equal_corpora.csv` to the ten stored decimals. It writes no files and stops at the first disagreement.
 
-## 9. Rebuild tables and figures
+## 9. Rebuild the paper displays
+
+From the archive root, run these commands after the integrity check.
 
 ~~~bash
+python graphics/verify.py
 python graphics/make_tables.py
 python graphics/make_figures.py
+python graphics/inspect_figures.py
 ~~~
 
-Both write to `build/` and read only the aggregate files. The figures need the Times New Roman font. Set `T2PA_FONT` to another installed family if it is missing. `T2PA_RESULTS`, `T2PA_FOLLOWUP` and `T2PA_OUT` override the default folders.
+The build writes 33 LaTeX tables and 10 PDF figures into `build/`. Use `T2PA_OUT` to set a different root or `T2PA_FIGURES` and `T2PA_TABLES` for separate output folders. `T2PA_RESULTS` and `T2PA_FOLLOWUP` select input records. For a font outside the system search path, set `T2PA_FONT` to the regular Times New Roman TrueType file. The font is not bundled.
+
+The CPU path uses the archived aggregates and the reduced numerical example from a RAID development passage. See [the display guide](graphics/README.md) for the individual inputs, detector keys and optional re-extraction commands.
 
 ## Scope of the review package
 

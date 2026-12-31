@@ -1,6 +1,8 @@
 # Third-party material and terms
 
-This package redistributes no third-party data or model weights. Where a baseline exists in a public release, the scripts import it from your local copy or reimplement its formula. They read the following resources from local copies that you obtain yourself, under their own terms. Exact revisions and file digests are in `protocols/assets.json`.
+Figure 2 quotes the six-token fragment “let it cool and store it” from a generated recipe in the public RAID development data distributed with the NTS benchmark. The example includes a small slice of the predicted probabilities and sufficient statistics for the worked calculation. The reference CSVs in `graphics/data/` transcribe numerical results reported by Ma et al. (ACL 2026). The [display guide](graphics/README.md) identifies the tables. Full datasets, passage identifiers, checkpoints and third-party source trees are excluded.
+
+Where a baseline exists in a public release, the scripts import it from your local copy or reimplement its formula. They read the following resources from local copies that you obtain yourself, under their own terms. Exact revisions and file digests are in `protocols/assets.json`.
 
 - NTS code and benchmark files, Ma et al., ACL 2026. The pinned revision has no license file.
 - RAID, Dugan et al., ACL 2024.

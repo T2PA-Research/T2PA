@@ -6,12 +6,14 @@ T2PA scores one passage with one pass of a frozen causal language model. For eve
 
 ## Rebuilding this version
 
-The comparison covers formally published methods and the paper's own diagnostic controls. The tables and plots read the retained aggregate rows at their stored precision. No text, individual score, model weight or private path is required to regenerate the displays. The original timings were measured on a shared device in a larger interleaved run. A fresh run times only the methods shown here, so scheduling and absolute latency may differ.
+All 10 figures and 33 tables can be rebuilt on a CPU from this archive. They use the original evaluation records, the published values explicitly marked as reported, and a six-token illustration from a generated RAID development recipe. See the [display guide](graphics/README.md), [editable Figure 2](graphics/art/fig2_assignment.drawio) and [vector preview](graphics/art/fig2_assignment.svg).
+
+The comparison includes formally published methods and diagnostic controls for this study. The original timings were measured on a shared device in a larger interleaved run. A fresh run times only the methods shown here, so scheduling and absolute latency may differ.
 
 
 ## Quick check
 
-No model, GPU or text is needed.
+These checks use the packaged records and need no model or separate corpus. Use Python 3.11 and an installed regular Times New Roman font for the figures.
 
 ~~~bash
 pip install -r requirements.txt
@@ -19,8 +21,10 @@ export PYTHONPATH="$PWD/code" PYTHONDONTWRITEBYTECODE=1
 python -m unittest discover -s code/tests
 python code/verify.py --files
 python code/check_followup.py
+python graphics/verify.py
 python graphics/make_tables.py
-python graphics/make_figures.py   # needs Times New Roman, or set T2PA_FONT
+python graphics/make_figures.py
+python graphics/inspect_figures.py
 ~~~
 
 ## Score a text
@@ -64,4 +68,10 @@ The code and records keep their original machine keys.
 
 T2PA improves mean AUROC over NTS by 5.39 points on the four original tasks and by 2.33 points on the additional matched sources. With equal weight for RAID and HART, the gain over NTS is 4.62 points. With the smaller evaluator, the gain on matched texts falls to 0.65 points and the F1 interval spans zero. At a threshold with 5% development false positives, T2PA flags 20 of 91 human TOEFL essays. Do not use these scores to judge a person.
 
-The package contains no input texts, per-text scores, identifiers, logs or model weights. See `NOTICE.md` for third-party material.
+Under matched operations, T2PA has the highest AUROC in eight of eight domains, three of eleven generator groups and eight of twelve operation groups. On synonym replacement it ranks ninth. These are descriptive comparisons of 12 configurations on the same 1,483 pairs.
+
+## Reading Figure 2
+
+The words *let it cool and store it* illustrate the five predictions after *let*. The two occurrences of *it* receive 0.4962 and 0.4652 of the column mass. The other 184 prefixes share 0.0386. The full 187-token recipe gives 101 distinct target types and a score of 0.1851 at the RAID F1 cutoff of 0.0047. Run `python graphics/example.py` to check this calculation.
+
+The archive includes the displayed excerpt and its reduced statistics. Complete passages, record identifiers, lists of per-passage scores, internal logs and model weights are excluded. See `NOTICE.md` for third-party material.
