@@ -15,7 +15,7 @@ from tabstyle import (
     NAME,
     SET,
 )
-from registry import data, DOMAIN, DN, GEN, OPS, HART, TASKS, MODEL, comparison
+from registry import data, operation_flow, DOMAIN, DN, GEN, OPS, HART, TASKS, MODEL, comparison
 import numpy as np
 import pandas as pd
 
@@ -108,7 +108,9 @@ def blocks():
         "Reph.",
         "Syn.",
     ]
-    compare("allops", t, headers)
+    display = dict(zip(OPS, headers, strict=True))
+    keys = list(operation_flow().index)
+    compare("allops", t.loc[keys], [display[k] for k in keys])
     t = pd.concat(
         [
             read("historical_all"),
@@ -323,7 +325,11 @@ def rank_summary():
         ("strata_view", "view", VIEW, "Operation"),
     ]:
         tt = src[src.category == factor].set_index("stratum", verify_integrity=True)
-        tags = sorted(tt.index, key=lambda k: lab.get(k, k).lower())
+        tags = (
+            list(operation_flow().index)
+            if factor == "view"
+            else sorted(tt.index, key=lambda k: lab.get(k, k).lower())
+        )
         assert len(tags) == {"domain": 8, "generator": 11, "view": 12}[factor]
         b = [
             row("", "", head(6, "AUROC"), head(4, "F1")),

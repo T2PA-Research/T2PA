@@ -8,6 +8,14 @@
     "it"
   ],
   "first": 173,
+  "counts": [
+    1,
+    2,
+    1,
+    5,
+    1,
+    2
+  ],
   "prefixes": 186,
   "types": 101,
   "observed_columns": [

@@ -35,6 +35,10 @@ def example_checks():
         vals.append(e)
     assert vals[0] < 0 < vals[1]
     d = replay()
+    window = d["doc"]["window"]
+    counts = d["doc"]["counts"]
+    assert len(counts) == len(window) == 6 and all(c >= 1 for c in counts)
+    assert counts[1] == counts[-1] == 2 and counts[2] == counts[4] != counts[3]
     assert d["doc"]["first"] + 4 <= d["doc"]["prefixes"] and d["flag"]
     np.testing.assert_allclose(d["q"].sum(), 1, atol=1e-14)
     np.testing.assert_allclose(d["D"], np.mean(np.log(d["total"] / (2 * d["pv"][:2]))), atol=1e-14)
@@ -87,6 +91,10 @@ def match():
 
 def structure():
     z = data("type_strata")
+    hist = data("type_joint")
+    assert hist.types.gt(0).all() and hist.types.sum() == z.types.sum() == 234839
+    assert not hist.duplicated(["C_bin", "D_bin"]).any() and hist.D_bin.min() >= 0
+    assert hist.loc[hist.C_bin < 0, "types"].sum() == 4059
     assert set(z.machine) == {0, 1} and set(z.bin) == set(range(5)) and len(z) == 10
     assert (z["positive"] + z["floor"] <= z.types).all()
     assert z.groupby("machine").passages.nunique().eq(1).all()
@@ -125,7 +133,93 @@ def structure():
     print("HART distributions, four version blocks and pair reversals verified")
 
 
+def transition_checks():
+    """Resolve all three displays back to counts in the frozen evaluation tables."""
+    ops = data("operation_pairs")
+    assert len(ops) == len(OPS) * len(CONFIG)
+    close = lambda a, b: np.testing.assert_allclose(a, b, rtol=0, atol=1e-9)
+    for field in ("lost", "won", "parent_correct", "matched_correct"):
+        assert ops[field].between(0, ops.pairs).all()
+    close(ops.matched_correct, ops.parent_correct - ops.lost + ops.won)
+    c = data("panel_comparisons")
+    s = ops.merge(
+        c.query("category=='view'"), on=["stratum", "method", "pairs"], validate="one_to_one"
+    )
+    assert len(s) == len(ops)
+    close(s.matched_auc, s.auc)
+    close(s.matched_correct, s.order * s.pairs)
+    parent = c.query("category=='pooled' and split=='parent'").set_index("method")
+    close(
+        ops.groupby("method").parent_correct.sum().reindex(parent.index),
+        parent.order * parent.pairs,
+    )
+    ctrl = ops.query("stratum=='none'")
+    assert len(ctrl) == len(CONFIG) and (ctrl.lost + ctrl.won).eq(0).all()
+    close(ctrl.matched_auc, ctrl.parent_auc)
+    a = data("edit_changes")
+    assert set(a.pairs) == {2000} and len(a) == 48
+    assert (a.groupby("method").before.nunique() == 1).all()
+    close(a.before - a.lost + a.won, a.after)
+    assert a.query("method=='rpa'").ties.eq(0).all()
+    d = (
+        main("origin_contrasts")
+        .query("domain=='ALL'")
+        .rename(columns={"negative": "human", "positive": "machine"})
+    )
+    v = d.merge(
+        a,
+        on=["method", "human", "machine", "pairs"],
+        validate="one_to_one",
+        suffixes=("", "_check"),
+    )
+    assert len(v) == len(d) == 40
+    close(v.same_source * v.pairs, v.after)
+    close(v.ties, v.ties_check)
+    counts = data("threshold_bins")
+    assert counts["count"].gt(0).all() and set(counts.label) == {0, 1}
+    hist = main("historical_all")
+    trans = main("transfer")
+    keys = ["split", "domain", "model", "task", "method"]
+    assert not counts.duplicated(keys + ["label", "bin"]).any()
+    blocks = counts.groupby(keys)
+    assert len(blocks) == 2 * (8 + 5 * 3)
+    for (split, domain, model, task, method), group in blocks:
+        if split == "H_test":
+            ref = hist.loc[(hist.task == task) & (hist.method == method) & (hist.domain == domain)]
+        else:
+            ref = trans.loc[
+                (trans.split == split)
+                & (trans.calibration == task)
+                & (trans.method == method)
+                & (trans.model == model)
+            ]
+            if split == "E_all":
+                ref = ref[ref.domain == domain]
+        assert len(ref) == 1
+        ref = ref.iloc[0]
+        assert group["count"].sum() == ref.n
+        assert group.loc[group.label == 1, "count"].sum() == ref.positive
+        for label, total in [(0, ref.fp), (1, ref.tp)]:
+            assert group.loc[(group.bin >= 0) & (group.label == label), "count"].sum() == total, (
+                split,
+                domain,
+                model,
+                task,
+                method,
+                label,
+            )
+    print(
+        len(ops),
+        "matched strata,",
+        len(a),
+        "edit transitions and",
+        len(blocks),
+        "cutoff histograms verified",
+    )
+
+
 if __name__ == "__main__":
     example_checks()
     match()
     structure()
+    transition_checks()

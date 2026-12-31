@@ -98,29 +98,43 @@ def measured_layout(tree):
     def xx(e):
         return np.array([float(x) for x in re.findall(r"[ML](-?[0-9.]+) ", e.get("d"))])
 
-    def tint(col, w):
+    def mix(a, b, w):
         return "#" + "".join(
-            f"{round(255 + (int(col[i : i + 2], 16) - 255) * w):02x}" for i in [1, 3, 5]
+            f"{round((1 - w) * int(a[i : i + 2], 16) + w * int(b[i : i + 2], 16)):02x}"
+            for i in [1, 3, 5]
         )
 
     assert set(slots("hit")) == {f"{i}-{i % 4}" for i in range(5)}
     for (i, j), p in np.ndenumerate(v["p"]):
-        id = f"{i}-{j}"
+        key = f"{i}-{j}"
         if p < 0.001:
-            assert id in slots("dot")
+            assert key in slots("dot")
         else:
-            col = "#006B7D" if j == 0 else "#165491"
-            assert slots("mass")[id].get("fill").lower() == tint(col, min(1, 0.097 + 0.98 * p))
-    for key in ("q", "u"):
-        for i, p in enumerate(v[key]):
-            if p:
-                np.testing.assert_allclose(
-                    np.ptp(xx(slots("weight")[key + str(i)])), 60.4 * p, atol=0.003
-                )
+            color = "#006F70" if j == 0 else "#165491"
+            assert slots("mass")[key].get("fill").lower() == mix(
+                "#F4F8FB", color, min(1, 0.18 + 1.19 * p)
+            )
+
+    def xy(e):
+        return np.array(
+            [
+                (float(x), float(y))
+                for x, y in re.findall(r"[ML](-?[0-9.]+) (-?[0-9.]+)", e.get("d"))
+            ]
+        )
+
+    # The vertical thickness of a ribbon is proportional to posterior mass at every sampled x.
+    for i, (q, u) in enumerate(zip(v["q"], v["u"])):
+        pts = xy(slots("ribbon")[str(i)])
+        start, end = np.split(pts, 2)
+        np.testing.assert_allclose(start[:, 0], end[::-1, 0], atol=0.001)
+        np.testing.assert_allclose(end[::-1, 1] - start[:, 1], 29 * q, atol=0.001)
+        if u:
+            np.testing.assert_allclose(np.ptp(xy(slots("obs")[str(i)])[:, 1]), 29 * u, atol=0.001)
     for key in ("cut", "s"):
         x = xx(slots("ruler")[key])
         np.testing.assert_allclose(
-            (x.max() + x.min()) / 2, 388.8 + 56.2 * (v[key] + 0.03) / 0.25, atol=0.003
+            (x.max() + x.min()) / 2, 383 + 65 * (v[key] + 0.03) / 0.25, atol=0.003
         )
 
 

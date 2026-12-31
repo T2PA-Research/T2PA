@@ -10,7 +10,7 @@ import assignment as core
 
 SOURCE = HERE / "data" / "recipe.json"
 W = 453.54
-H = 185.0
+H = 200.0
 
 
 def excerpt(words, q, x, score_value, begin=173):
@@ -33,6 +33,7 @@ def excerpt(words, q, x, score_value, begin=173):
     return dict(
         window=window,
         first=int(begin),
+        counts=q["count"][q["inverse"][begin - 2 : begin + 4]].astype(int).tolist(),
         prefixes=len(logp),
         types=len(weights),
         observed_columns=np.exp(q["ell"][np.ix_(rows, which[:-1])]).tolist(),
@@ -137,39 +138,43 @@ def rebuild(nts, model):
 def values():
     v = replay()
     d = v["doc"]
-
-    def fmt(value, k=3):
-        return f"{value:.{k}f}".lstrip("0").replace("-", "−")
-
-    quote = d["window"][1]
-    n = d["first"]
+    form = lambda value, n=3: f"{value:.{n}f}".lstrip("0") or "0"
+    header = d["first"]
     t = dict(
-        header=f"1   RAID input ({d['prefixes'] + 1} tokens)",
-        pool=f"2   Assign “{quote}” to prefixes",
-        window=f"Positions {n}–{n + 4}",
-        forward=f"{d['prefixes']} rows     L = {fmt(v['L'], 4)}",
-        denom=f"Σ p = {fmt(v['total'], 4)}",
-        cd=f"C = {fmt(v['C'])}     D = {fmt(v['D'])}",
-        ga=f"g = {fmt(v['g'])}    Weight {fmt(v['a'])}",
-        sizes=f"Pool all {d['types']} types",
-        reverse=f"A = {v['top']:.2f}/{v['weight']:.1f} = {fmt(v['A'], 4)}",
-        term=f"γ√A = {fmt(v['dep'], 4)}",
-        norm=f"÷ {v['scale']:.3f}",
-        score=f"s = {fmt(v['s'], 4)}",
-        cut=f"Cut {fmt(v['cut'], 4)}",
-        verdict="Machine" if v["flag"] else "Human",
+        raid=f"{d['prefixes'] + 1} tokens",
+        forward=f"L = {form(v['L'], 4)}",
+        rows=f"All {d['prefixes']} rows",
+        divide=f"÷ {form(v['total'], 4)}",
+        rest=f"Other {d['prefixes'] - 2} prefixes",
+        rem=form(v["pv"][2]),
+        C="C = " + form(v["C"]),
+        D="D = " + form(v["D"]),
+        g="g = " + form(v["g"]),
+        weight="a = " + form(v["a"]),
+        other=f"{d['types'] - 1} other types",
+        count=f"Weighted mean · {d['types']} types",
+        A=f"A = {v['top']:.2f}/{v['weight']:.1f} = {form(v['A'], 4)}",
+        signed=f"γ√A = {form(v['dep'], 4)}",
+        total=f"{form(v['L'] + v['dep'], 4)}",
+        sigma="Scale " + form(v["scale"]),
+        score=f"s = {form(v['s'], 4)}",
+        cut=f"Cut {form(v['cut'], 4)}",
+        choice="Machine" if v["flag"] else "Human",
+        other_sum=f"Σ ag = {d['other_numerator']:.3f}",
+        other_a=f"Σ a = {d['other_weight']:.2f}",
     )
     for i, word in enumerate(d["window"]):
-        t[f"word{i}"] = word
-    for j, word in enumerate(d["window"][1:5]):
-        t[f"col{j}"] = word
-    for (i, j), a in np.ndenumerate(v["p"]):
-        if a >= 0.001:
-            t[f"p{i}_{j}"] = fmt(a)
-    for i, token in enumerate([str(n), str(n + 4), "Rest"]):
-        t[f"row{i}"] = token
-        for k in ("pv", "q", "u"):
-            t[k + str(i)] = fmt(v[k][i]) if k != "u" else fmt(v[k][i], 1) if v[k][i] else "0"
+        t[f"token{i}"] = word
+    for i, word in enumerate(d["window"][1:5]):
+        t[f"type{i}"] = word
+    for i in range(5):
+        t[f"id{i}"] = str(header + i)
+    for (i, j), value in np.ndenumerate(v["p"]):
+        if value >= 0.001:
+            t[f"p{i}_{j}"] = form(value)
+    for i in range(3):
+        t[f"q{i}"] = form(v["q"][i])
+        t[f"u{i}"] = form(v["u"][i]) if i < 2 else "0"
     return t, v
 
 

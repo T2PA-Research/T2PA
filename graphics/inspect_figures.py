@@ -25,22 +25,34 @@ WIDTH = {
 
 
 def comparison_clearance(page):
-    """One dot per paired endpoint, five of them with bands containing zero."""
+    """One dot per paired endpoint, five with simultaneous bands spanning zero."""
+    import math
+
     markers = []
     for path in page.get_drawings():
         box = path["rect"]
         if (
-            17 < box.y0 < 77
+            box.y0 > 20
             and abs(box.width - 16.8**0.5) < 0.003
-            and path["fill"]
             and abs(box.height - box.width) < 0.05
+            and path["fill"]
         ):
             markers.append(
-                (box.x0 - path["width"] / 2, box.x1 + path["width"] / 2, min(path["fill"]) > 0.99)
+                (
+                    (box.x0 + box.x1) * 0.5,
+                    (box.y0 + box.y1) * 0.5,
+                    (box.width + path["width"]) * 0.5,
+                    min(path["fill"]) > 0.99,
+                )
             )
-    assert len(markers) == 35 and sum(m[2] for m in markers) == 5, markers
-    markers.sort()
-    return min(b[0] - a[1] for a, b in zip(markers, markers[1:]))
+    assert len(markers) == 35 and sum(m[3] for m in markers) == 5, markers
+    # Endpoint rows are vertical in the forest panels. Measure full disk clearance
+    # for every pair, including pairs across axes, at the final print size.
+    return min(
+        math.hypot(a - x, b - y) - r - s
+        for i, (a, b, r, _) in enumerate(markers)
+        for x, y, s, _ in markers[i + 1 :]
+    )
 
 
 def main():
@@ -71,7 +83,7 @@ def main():
     with fitz.open(FIGURES / "fig3_contrasts.pdf") as doc:
         gap = comparison_clearance(doc[0])
     assert gap >= 0.8, gap
-    print(f"Paired intervals: minimum horizontal marker clearance {gap:.2f} bp")
+    print(f"Paired intervals: minimum marker clearance {gap:.2f} bp")
 
 
 if __name__ == "__main__":

@@ -156,7 +156,7 @@ def panel_policy(views, risk):
     return pd.DataFrame(result, columns="split method pairs tp fp recall fpr".split())
 
 
-def rebuild(panel, cache, extra, matched, comparisons, nts):
+def rebuild(panel, cache, extra, matched, comparisons, nts, dual=None):
     """Aggregate the licensed replay inputs using the original development rules."""
     import sys
 
@@ -197,6 +197,11 @@ def rebuild(panel, cache, extra, matched, comparisons, nts):
 
     versions = types(rows(nts, "H_test"))
     result["edit_distributions"] = edit_bins(versions, read(cache / "H_test_axes.csv"))
+    import diagnostics
+
+    cuts = read(base / "cuts.csv").set_index(["method", "task"], verify_integrity=True)
+    result.update(diagnostics.rebuild(nts, cache, cuts, dual))
+    result["operation_pairs"] = diagnostics.within_operations(aligned, rules, METHODS)
     return result
 
 
@@ -206,8 +211,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for k in ["panel", "cache", "extra", "matched", "comparisons", "nts", "output"]:
         parser.add_argument("--" + k, type=Path, required=True)
+    parser.add_argument(
+        "--dual", type=Path, help="Directory of Fast-DetectGPT and Binoculars scores"
+    )
     args = parser.parse_args()
-    result = rebuild(args.panel, args.cache, args.extra, args.matched, args.comparisons, args.nts)
+    result = rebuild(
+        args.panel, args.cache, args.extra, args.matched, args.comparisons, args.nts, args.dual
+    )
     args.output.mkdir(exist_ok=False, parents=True)
     for name, frame in result.items():
         frame.to_csv(args.output / (name + ".csv"), index=False)

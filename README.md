@@ -8,6 +8,8 @@ T2PA scores one passage with one pass of a frozen causal language model. For eve
 
 All 10 figures and 33 tables can be rebuilt on a CPU from this archive. They use the original evaluation records, the published values explicitly marked as reported, and a six-token illustration from a generated RAID development recipe. See the [display guide](graphics/README.md), [editable Figure 2](graphics/art/fig2_assignment.drawio) and [vector preview](graphics/art/fig2_assignment.svg).
 
+For a worked example, run `python graphics/example.py`. It follows the two occurrences of *it* from the recipe through the full-passage score. The other displays use aggregate counts of paired changes, type frequencies and distances to the fixed cutoffs. They can be rebuilt without the original passages.
+
 The comparison includes formally published methods and diagnostic controls for this study. The original timings were measured on a shared device in a larger interleaved run. A fresh run times only the methods shown here, so scheduling and absolute latency may differ.
 
 

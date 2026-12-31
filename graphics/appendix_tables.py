@@ -366,23 +366,25 @@ def small():
 def versions():
     names = dict(
         NAME,
+        fast="Fast",
+        binoculars="Binoculars",
         rotate="Rotated",
         no_cap="No floor",
         unweighted="Count",
         no_slack="No spread",
         uniform_prior="Uniform",
     )
-    t = (
-        main("origin_contrasts")
-        .query("domain=='ALL'")
-        .set_index(["method", "negative", "positive"])
-    )
-    pairs = [("H", "G"), ("H", "G-edit"), ("H-edit", "G"), ("H-edit", "G-edit")]
+    from registry import data
+
+    d = data("edit_changes").set_index(["method", "human", "machine"], verify_integrity=True)
+    pairs = [("H", "G"), ("H-edit", "G"), ("H", "G-edit"), ("H-edit", "G-edit")]
     b = [
-        row("Detector", "$H, G$", r"$H, G^{\ast}$", r"$H^{\ast}, G$", r"$H^{\ast}, G^{\ast}$"),
+        row("Detector", "$H, G$", r"$H^{\ast}, G$", r"$H, G^{\ast}$", r"$H^{\ast}, G^{\ast}$"),
         r"\midrule",
     ]
     for m in [
+        "fast",
+        "binoculars",
         "r0",
         "eq7",
         None,
@@ -396,11 +398,17 @@ def versions():
         None,
         "rpa",
     ]:
-        b.append(
-            r"\midrule"
-            if m is None
-            else row(names[m], *[f"{100 * t.loc[(m, *q), 'same_source']:.2f}" for q in pairs])
-        )
+        if m is None:
+            b.append(r"\midrule")
+            continue
+        vals = [d.loc[(m, *pair)] for pair in pairs]
+        assert all(r.pairs == 2000 for r in vals)
+        cells = []
+        for r, pair in zip(vals, pairs, strict=True):
+            text = f"{100 * r.after / r.pairs:.2f}"
+            high = d.xs(pair, level=["human", "machine"]).after.max()
+            cells.append(r"\textbf{" + text + "}" if r.after == high else text)
+        b.append(row(names[m], *cells))
     write("versions", "lrrrr", b, 4)
 
 

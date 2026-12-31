@@ -47,7 +47,27 @@ def reduce_groups(credits):
     return t.reset_index()
 
 
-def rebuild(nts, model, cache):
+GRID_PER_NAT = 8
+
+
+def add_joint(counts, q):
+    """Accumulate (entropy minus log count, KL) on the complete design partition."""
+    x = q["slack"]
+    y = q["divergence"]
+    assert np.isfinite(x).all() and np.isfinite(y).all() and np.min(y) >= -1e-10
+    ii = np.floor(x * GRID_PER_NAT).astype(int)
+    jj = np.floor(np.maximum(y, 0) * GRID_PER_NAT).astype(int)
+    for i, j in zip(ii, jj, strict=True):
+        counts[i, j] = counts.get((i, j), 0) + 1
+
+
+def joint_table(counts):
+    return pd.DataFrame(
+        [(i, j, counts[i, j]) for i, j in sorted(counts)], columns=["C_bin", "D_bin", "types"]
+    )
+
+
+def rebuild(nts, model, cache, joint=None):
     import torch
     from extract import load
     from historical import token_data
@@ -63,6 +83,7 @@ def rebuild(nts, model, cache):
     ids, ptr = enc["R_dev"]
     net, _ = load(model)
     credits = []
+    counts = {}
     with torch.inference_mode():
         for k in j:
             seq = torch.as_tensor(ids[ptr[k] : ptr[k + 1]].copy(), device="cuda", dtype=torch.long)[
@@ -72,10 +93,16 @@ def rebuild(nts, model, cache):
             assert raw.dtype == torch.bfloat16
             z, w, x = gather_evidence(raw, seq[0, 1:])
             q = posterior(z, w, x["logz"], x["entropy"])
+            add_joint(counts, q)
             a = credited(q, y[k])
             np.testing.assert_allclose(sum(v[-1] for v in a), score(q, x)[1]["reverse"], atol=1e-10)
             credits.extend(a)
-    return reduce_groups(credits)
+    totals = reduce_groups(credits)
+    if joint is not None:
+        d = joint_table(counts)
+        assert d.types.sum() == totals.types.sum()
+        d.to_csv(joint, index=False, mode="x")
+    return totals
 
 
 if __name__ == "__main__":
@@ -85,5 +112,6 @@ if __name__ == "__main__":
     for name in ("nts", "model", "cache", "output"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--allow-verified-falcon-code", action="store_true", required=True)
+    p.add_argument("--joint", type=Path)
     a = p.parse_args()
-    rebuild(a.nts, a.model, a.cache).to_csv(a.output, index=False, mode="x")
+    rebuild(a.nts, a.model, a.cache, a.joint).to_csv(a.output, index=False, mode="x")

@@ -101,3 +101,13 @@ def rank_gap(frame):
     rank = other.gt(frame.rpa, axis=0).sum(axis=1) + 1
     gap = 100 * (frame.rpa - other.max(axis=1))
     return rank, gap, other.idxmax(axis=1)
+
+
+def operation_flow():
+    """Same operation order in the matched plot and in both supporting tables."""
+    z = data("operation_pairs").query("method=='rpa'").set_index("stratum", verify_integrity=True)
+    z = z.assign(shift=100 * (z.matched_auc - z.parent_auc)).sort_values(
+        ["lost", "shift"], ascending=[False, True]
+    )
+    assert set(z.index) == set(OPS)
+    return z
