@@ -29,6 +29,8 @@ The [draw.io source](art/fig2_assignment.drawio) has editable labels, grouped sh
 
 ## How to read the reductions
 
+- In Figure 3, the worst rank and the minimum AUROC margin can occur on different generators. Rank counts configurations ahead of T2PA plus one. The margin compares T2PA with the highest other AUROC on the same stratum.
+- Figure 10 compares T2PA with NTS. The separate reverse-only comparison in the appendix uses the unrounded AUROCs in `results/transfer.csv` for the same four languages and three calibration tasks.
 - Each HART source contributes a human and a generated draft and the two revisions. A win has weight 1 and a tie has weight 0.5. Every transition satisfies `before − lost + won = after`. For the complete T2PA score the 2,000 source pairs have no ties. The all-pairs AUROC decomposition in Table 17 uses a different unit.
 - The matched RAID operation identifies which sources contribute to each row in both views. The no-operation row checks that neither AUROC nor within-source order changes. Each AUROC uses all positive–negative comparisons in its group. A change in same-source order concerns just one human and one generated text from that source.
 - For the design folds, bin indices are `floor(8 C)` and `floor(8 D)` in nats. All occupied bins are present. The top strip sums observations at or above 5 nats on the D axis. The classification into credit regimes is computed from unbinned values.

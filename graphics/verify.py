@@ -66,6 +66,9 @@ def match():
         )
     for field, names in [("domain", DOMAIN), ("generator", GEN), ("view", OPS)]:
         rank, gap, winner = rank_gap(comparison("matched", field, list(names)))
+        if field == "generator":
+            assert rank.idxmax() == "gpt3" and rank.max() == 7
+            assert gap.idxmin() == "gpt4" and round(gap.min(), 2) == -7.87
         print(
             field,
             int((rank == 1).sum()),
@@ -218,8 +221,22 @@ def transition_checks():
     )
 
 
+def transfer_comparison():
+    """Check the four languages at each of the three English calibrations."""
+    t = main("transfer")
+    scores = t.loc[t.split.str.startswith("X_") & t.method.isin(["rpa", "reverse"])]
+    auc = scores.pivot(index=["split", "calibration"], columns="method", values="auc")
+    assert auc.shape == (12, 2) and np.isfinite(auc.to_numpy()).all()
+    gap = 100 * (auc["reverse"] - auc["rpa"])
+    assert (gap > 0).sum() == 5
+    assert round(gap.loc[("X_es", "H2")], 2) == 5.83
+    assert round(gap.loc[("X_fr", "H2")], 2) == 2.06
+    print("Reverse-only AUROC exceeds T2PA on", int((gap > 0).sum()), "of", len(gap), "transfers")
+
+
 if __name__ == "__main__":
     example_checks()
     match()
     structure()
     transition_checks()
+    transfer_comparison()

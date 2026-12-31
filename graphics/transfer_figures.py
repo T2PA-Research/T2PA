@@ -2,7 +2,7 @@
 
 from style import np, canvas, TEXT, axes, save, table, BLUE, MID
 from registry import TASK, OPS, LANG, MODEL, comparison, rank_gap
-from panels import ALERT, frame, key, put, sym, blend, cell
+from panels import ALERT, label_ink, frame, key, put, sym, blend, cell
 from matplotlib.lines import Line2D
 
 
@@ -37,37 +37,39 @@ def operations():
     )
     for x, name in [(29, "Operation"), (70, "Pairs"), (217, "Δ pp"), (251.5, "Lost"), (282, "Won")]:
         put(fig, x, 180.1, name)
-    a = axes(fig, 88.5, 29, 106, 141.8)
+    bottom, height = 41.3, 129.5
+    a = axes(fig, 88.5, bottom, 106, height)
     frame(a)
     a.set(xlim=(0.641, 1.011), ylim=(11.5, -0.5), yticks=[])
     a.set_xticks([0.7, 0.8, 0.9, 1], [".7", ".8", ".9", "1"])
     a.spines["left"].set_visible(False)
     a.axhspan(-0.47, 3.48, lw=0, fc="#f9eee8", zorder=-2)
     for j, k in enumerate(order):
-        y = 29 + 141.8 * (11.5 - j) / 12
+        y = bottom + height * (11.5 - j) / 12
         r = z.loc[k]
         put(fig, 55, y, OPS[k], ha="right")
         put(fig, 70, y, str(int(r.pairs)), color=MID)
         # Separate the two handles vertically even if AUROCs coincide (no operation).
         a.plot(
             [r.parent_auc, r.matched_auc],
-            [j - 0.214, j + 0.214],
+            [j - 0.238, j + 0.238],
             color="#9baebc",
             lw=1.29,
             zorder=1,
         )
         a.scatter(
-            r.parent_auc, j - 0.214, s=11.2, marker="s", ec=light, fc="white", lw=0.76, zorder=3
+            r.parent_auc, j - 0.238, s=11.2, marker="s", ec=light, fc="white", lw=0.76, zorder=3
         )
-        a.scatter(r.matched_auc, j + 0.214, s=13.2, marker="o", ec=BLUE, fc=BLUE, lw=0.4, zorder=3)
+        a.scatter(r.matched_auc, j + 0.238, s=13.2, marker="o", ec=BLUE, fc=BLUE, lw=0.4, zorder=3)
         put(fig, 231.2, y, signed(r["shift"]), ha="right", color=ALERT if j < 4 else INK)
         for x, name, col in [(251.5, "lost", ALERT), (282, "won", BLUE)]:
             n = r[name]
             assert int(n) == n
             color = blend(col, 0.04 + 0.91 * n / z.lost.max())
-            cell(fig, x, y, 27.9, 11.2, color)
-            put(fig, x, y, str(int(n)), color="white" if n / z.lost.max() > 0.65 else INK)
-    put(fig, 149, 6.7, "(a) T2PA AUROC and within-source reversals")
+            cell(fig, x, y, 27.9, 10.24, color)
+            put(fig, x, y, str(int(n)), color=label_ink(color))
+    a.set_xlabel("T2PA AUROC", labelpad=1.10)
+    put(fig, 149, 6.7, "(a) Same-source changes by operation")
     cell(fig, 301, 97, 0.5, 166, "#b9cedd")
     # These are descriptive shares for the four largest loss counts, not selected interventions.
     key(
@@ -90,7 +92,7 @@ def operations():
     put(fig, 378.2, 121.6, "(b) Share of all pairs and losses")
     cell(fig, 379, 111.6, 140, 0.5, "#b9cedd")
     # On the same matched sample, display both the absolute AUROC and rank vs all 11 alternatives.
-    for xx, t in [(346, "Group"), (371.5, "AUROC"), (403, "Rank"), (437.5, "Gap")]:
+    for xx, t in [(346, "Group"), (371, "AUROC"), (406.5, "Rank"), (439, "Gap")]:
         put(fig, xx, 100.4, t, ha="right" if t == "Group" else "center")
     for q, (category, labels) in enumerate(
         [
@@ -102,12 +104,12 @@ def operations():
         rank, gap, _ = rank_gap(s)
         for j, (k, name) in enumerate(labels.items()):
             y = 84.7 - 31.4 * q - 13.2 * j
-            put(fig, 349, y, name, ha="right")
+            put(fig, 346, y, name, ha="right")
             put(fig, 371, y, f"{s.loc[k, 'rpa']:.3f}"[1:])
             c = BLUE if rank[k] == 1 else ALERT
-            cell(fig, 403, y, 21, 11.7, blend(c, 0.17))
-            put(fig, 403, y, str(rank[k]), color=c)
-            put(fig, 437.5, y, signed(gap[k]), color=c)
+            cell(fig, 406.5, y, 21, 11.7, blend(c, 0.17))
+            put(fig, 406.5, y, str(rank[k]), color=c)
+            put(fig, 439, y, signed(gap[k]), color=c)
     cell(fig, 379, 62.25, 140, 0.46, "#b9cedd")
     put(fig, 380, 21, "(c) Decoding and")
     put(fig, 380, 7.3, "repetition penalty")
@@ -125,7 +127,7 @@ def evolution():
     raw = data("threshold_bins").query("method=='rpa' and split=='E_all'")
     names = [("rpa", "T2PA"), ("r0", "NTS"), ("fast", "Fast"), ("binoculars", "Bino.")]
     fig = canvas(TEXT, 252)
-    human = "#aa6317"
+    human = "#a55b10"
     gen = "#73509e"
     key(
         fig,
@@ -143,11 +145,12 @@ def evolution():
         length=1.2,
         spacing=1.54,
     )
-    y0, gh = 48.2, 40.8
-    stride = 42.8
-    first = 56.4
-    w = 107.4
+    y0, gh = 44.5, 38.9
+    stride = 40.7
+    first = 68.4
+    w = 101.4
     xs = [first, first + w + 6.7]
+    put(fig, first - 12.8, 220, "Count", color=MID)
     # Each panel keeps all 150 human and all 150 generated passages. Adjacent
     # hundredths form one bin without moving an observation across the cutoff.
     for j, (model, label) in enumerate(MODEL.items()):
@@ -160,7 +163,7 @@ def evolution():
             a.spines["bottom"].set_visible(j == 3)
             a.set(xlim=(-0.16, 0.48), ylim=(-34, 34), yticks=[])
             if j == 0:
-                put(fig, xs[h] + w / 2, 226, title)
+                put(fig, xs[h] + w / 2, 220, title)
             if j == 3:
                 a.set_xticks([-0.1, 0, 0.2, 0.4], ["−.1", "0", ".2", ".4"])
             else:
@@ -185,7 +188,7 @@ def evolution():
                 r = f.loc[model, d, "rpa"]
                 assert counts.values[errors].sum() == (150 - r.tp if label_id else r.fp)
             if h == 0 and j == 0:
-                a.set_yticks([-30, 30], ["30", "30"])
+                a.set_yticks([-30, 0, 30], ["30", "0", "30"])
             a.axhline(0, c="#8492a0", lw=0.58)
             a.axvline(0, c=INK, ls=(0, (2.45, 1.4)), lw=0.81)
             # AUROC uses all scores before their display binning.
@@ -195,6 +198,8 @@ def evolution():
             x0 = 310.6 + 41.23 * k
             if j == 0:
                 put(fig, x0, 226, title, color=BLUE if k == 0 else INK)
+                put(fig, x0 - 9, 212.8, "FP", color=human)
+                put(fig, x0 + 9, 212.8, "FN", color=gen)
             for h, d in enumerate(["writing", "xsum"]):
                 r = f.loc[model, d, name]
                 assert r.positive == r.n - r.positive == 150
@@ -205,14 +210,15 @@ def evolution():
                     x = x0 + sign * 9
 
                     assert 0 <= n <= 55
-                    cell(fig, x, y, 16, 16, blend(co, 0.07 + 0.84 * n / 55))
-                    put(fig, x, y, str(n), color="white" if n >= 39 else INK)
+                    fill = blend(co, 0.07 + 0.84 * n / 55)
+                    cell(fig, x, y, 16, 16, fill)
+                    put(fig, x, y, str(n), color=label_ink(fill))
         if j < 3:
-            cell(fig, 227, yy - 1.1, 451, 0.43, "#d4e1e8")
-    put(fig, 169.9, 21.2, "T2PA score minus RAID cutoff")
-    put(fig, 170, 6.7, "(a) Passages per score bin")
-    put(fig, 372, 23.4, "FP on left, misses on right")
-    put(fig, 372, 7, "(b) Errors per 150")
+            cell(fig, 260.4, yy - 0.9, 384, 0.43, "#d4e1e8")
+    put(fig, 173.2, 19.2, "T2PA score minus RAID cutoff")
+    put(fig, 173.2, 6.7, "(a) Passages per score bin")
+    put(fig, 372, 19.2, "FP = false alarms, FN = misses")
+    put(fig, 372, 6.7, "(b) Errors per 150")
     save(fig, "fig9_evolution")
 
 
@@ -244,7 +250,7 @@ def languages():
         length=1.46,
         spacing=1.35,
     )
-    human, gen = "#a85e13", "#73509e"
+    human, gen = "#954d0a", "#73509e"
     key(
         fig,
         [Line2D([], [], c=gen, lw=1.26), Line2D([], [], c=human, ls=(0, (2.7, 1.25)), lw=1.26)],
@@ -289,6 +295,9 @@ def languages():
                 a.axhspan(
                     start - 0.47,
                     start + 2.48,
+                    xmin=(-5 - coord(limits[0])) / (limits[1] - coord(limits[0]))
+                    if j and k != 3
+                    else 0,
                     lw=0,
                     color=("#eef3f7" if k != 3 else "#f9efea"),
                     zorder=-2,
@@ -316,9 +325,10 @@ def languages():
     cell(fig, 299, 130, 0.56, 204, "#c7d5df")
     # At each displayed hundredth the fraction at or above it is exact.
     margins = data("threshold_bins").query("method=='rpa' and task=='H3'")
+    put(fig, 306.8, low + 93.25, "Share at or above margin (%)", rotation=90)
     for k, split in enumerate(["H_test", "X_ar"]):
         part = margins[margins.split == split]
-        ax = axes(fig, 324, low + (1 - k) * 100.5, 124, 86)
+        ax = axes(fig, 334.3, low + (1 - k) * 100.5, 113.7, 86)
         frame(ax)
         ax.set(xlim=(-0.34, 0.38), ylim=(-3, 105), yticks=[0, 50, 100])
         if k == 1:

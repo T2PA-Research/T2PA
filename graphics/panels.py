@@ -1,6 +1,6 @@
 """Graphics at the width of the ACL text block. Dimensions are PDF points."""
 
-from style import np
+from style import np, INK
 from matplotlib.lines import Line2D
 
 # Mechanism colours belong to the two assignment terms, detector styles to registry.py.
@@ -80,6 +80,28 @@ def signed(x, n=1):
 
 def blend(color, v):
     return tuple(1 - min(max(v, 0), 1) * (1 - np.array(to_rgb(color))))
+
+
+def label_ink(background):
+    """Use the final sRGB fill, including tint, to choose legible normal text."""
+
+    def luminance(rgb):
+        rgb = np.asarray(to_rgb(rgb))
+        linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+        return float(linear @ np.array([0.2126, 0.7152, 0.0722]))
+
+    bg = luminance(background) + 0.05
+
+    def ratio(color):
+        fg = luminance(color) + 0.05
+        return max(bg, fg) / min(bg, fg)
+
+    choice = max((INK, "white"), key=ratio)
+    if ratio(choice) < 4.5:
+        choice = "black"
+    if ratio(choice) < 4.5:
+        raise ValueError("No readable label color for this fill")
+    return choice
 
 
 def cell(fig, x, y, w, h, col, **kwargs):

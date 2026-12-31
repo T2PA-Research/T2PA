@@ -2,7 +2,7 @@
 
 from style import np, canvas, TEXT, axes, save, table, BLUE, SLOPE, CONTR, INK, MID
 from registry import COLOR, MARK, DOMAIN, TASKS, TASK, data, comparison
-from panels import ALERT, TRACE_DASH, frame, key, put, sym, signed, blend, cell, short
+from panels import ALERT, label_ink, TRACE_DASH, frame, key, put, sym, signed, blend, cell, short
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
@@ -56,7 +56,7 @@ def edits():
     before = hi - scale * r.before - gap
     after = hi - scale * r.after - gap
     flow(hi, hi, stable, blend(col[0], 0.87))
-    flow(hi - scale * stable, after, lost, blend(col[1], 0.78))
+    flow(hi - scale * stable, after, lost, col[1])
     flow(before, hi - scale * stable, won, col[2])
     flow(before - scale * won, after - scale * lost, wrong, col[3])
     for j, (x, count) in enumerate(((x0, r.before), (x1, r.after))):
@@ -105,7 +105,7 @@ def edits():
         fig,
         [
             Line2D([], [], ls="", marker="o", mec=MID, mfc="white", ms=4.35, mew=0.89),
-            Line2D([], [], ls="", marker="o", mec=BLUE, mfc=BLUE, ms=4.55, mew=0.45),
+            Line2D([], [], ls="", marker="o", mec=MID, mfc=MID, ms=4.55, mew=0.45),
         ],
         ["Original", "Both edited"],
         242,
@@ -134,7 +134,7 @@ def edits():
             ha="right",
             va="center",
             color=c,
-            bbox=dict(fc="white", pad=0.12, ec="none"),
+            bbox=None if name == "rpa" else dict(fc="white", pad=0.12, ec="none"),
         )
         for xx, nn in [(396, ("H-edit", "G")), (435, ("H", "G-edit"))]:
             yy = 29 + 102.5 * (len(names) - 0.5 - i) / len(names)
@@ -173,6 +173,8 @@ def risk():
         length=1.28,
     )
 
+    label_color = dict(COLOR, r0="#a3440d")
+
     def spot(p, name, x, y):
         assert p.get_xlim()[0] <= x < p.get_xlim()[1]
         p.scatter(
@@ -207,7 +209,6 @@ def risk():
         # The only connecting lines measure the two coordinates against NTS.
         x, y = xx.rpa, yy.rpa
         xt, yt = xx.r0, yy.r0
-        a.fill_between([x, xt], min(y, yt), max(y, yt), fc=blend(BLUE, 0.102), lw=0)
         a.plot([xt, x, x], [yt, yt, y], lw=0.84, color="#607d92", ls=(0, (2.4, 1.48)), zorder=2)
         for t in methods:
             assert a.get_ylim()[0] < yy[t] < a.get_ylim()[1]
@@ -228,11 +229,11 @@ def risk():
                 textcoords="offset points",
                 ha=align,
                 va="center",
-                color=COLOR[name],
+                color=label_color[name],
             )
         f, g = z.fp.rpa - z.fp.r0, z.tp.rpa - z.tp.r0
         put(fig, x0 + 47, 18.9, f"{signed(f, 0)} FP, {signed(g, 0)} TP", color=BLUE)
-        put(fig, x0 + 47, 6.7, ["(a) Max F1", "(b) 5% cap"][j])
+        put(fig, x0 + 47, 6.7, ["(a) F1-optimal cutoff", "(b) 5% FPR cap"][j])
     cell(fig, 264.8, 96, 0.5, 133, "#c6d3dc")
     left = 322
     c = axes(fig, left, 35.8, 91.9, 125)
@@ -262,7 +263,7 @@ def risk():
                 yy + (0.5 - k) * 0.424 * 125 / 4.08,
                 f"{r.fp:.0f}/{r.n:.0f}",
                 ha="right",
-                color=COLOR[name],
+                color=label_color[name],
             )
     put(fig, 366.7, 6.7, "(c) Human essays flagged (%)")
     save(fig, "fig6_risk")
@@ -308,7 +309,7 @@ def witness():
     names = ["let", "it", "cool", "we"]
     swap = [0, 2, 1, 3]
     ys = [164.0, 147.4, 130.8, 114.2]
-    col = [BLUE, SLOPE, "#BB5955", "#8399AB"]
+    col = [BLUE, SLOPE, "#AC4946", "#8399AB"]
 
     def flow(x0, y0, x1, y1, h, c):
         r = h / 2
@@ -508,7 +509,7 @@ def contrasts():
     put(fig, 282, 60.3, "Group", ha="right", color=MID)
     put(fig, left + 6 * step, 60.3, "Rank of 12", color=MID)
     put(fig, 409, 60.3, "First", color=MID)
-    put(fig, 440.2, 60.3, "Gap", color=MID)
+    put(fig, 438.8, 60.3, "Min Δ", color=MID)
     for j, (name, category, keys) in enumerate(
         [
             ("Domain", "domain", DOMAIN),
@@ -606,7 +607,15 @@ def identity():
                         edgecolor=col,
                     )
                 )
-            a.scatter(x, y, s=21.2, ec=col, lw=0.88, fc=col if i or u != 4 else "white", zorder=4)
+            a.scatter(
+                x,
+                y,
+                s=21.2,
+                ec=col,
+                lw=0.88,
+                fc=col if i or (counts[2:] == counts[u]).sum() > 1 else "white",
+                zorder=4,
+            )
     for j, k in enumerate(ids):
         if j < 2:
             a.axhspan(slots[j] - 9.2, slots[j] + 9.2, color="#e9f1f7", lw=0, zorder=-3)
@@ -669,16 +678,16 @@ def response():
     joint = data("type_joint")
     pos, mid, neg = SLOPE, "#ccd7df", CONTR
     # The two axes are D in nats and C in nats. The disjoint top strip counts D >= 5.
-    a = axes(fig, 23, 43.6, 127, 90)
+    a = axes(fig, 23, 43.6, 127, 87.1)
     frame(a, True, "#8398ab")
     a.set(xlim=(-1, 5.5), ylim=(0, 5), xticks=[-1, 0, 1, 2, 3, 4, 5], yticks=[0, 1, 2, 3, 4, 5])
     a.tick_params(axis="x", pad=2.67)
     a.set_xlabel("Spread C", labelpad=1.17)
     a.set_ylabel("D", labelpad=0.16)
-    tail = axes(fig, 23, 136.6, 127, 9.3)
+    tail = axes(fig, 23, 137.2, 127, 9.3)
     tail.set(xlim=(-1, 5.5), ylim=(0, 1))
     tail.axis("off")
-    put(fig, 19, 141.45, "≥5", ha="right")
+    put(fig, 19, 141.85, "≥5", ha="right")
     step = 1 / GRID_PER_NAT
     clipped = (
         joint.assign(top=np.minimum(joint.D_bin, 5 * GRID_PER_NAT))
@@ -775,7 +784,7 @@ def response():
     c.set_xticks([-0.05, 0, 0.04], ["−.05", "0", ".04"])
     c.axvline(0, color="#607387", ls=(0, (2.5, 1.8)), lw=0.76, zorder=0)
     c.set_xlabel("Contribution to A", labelpad=1.2)
-    put(fig, 434.6, 141.8, "Share")
+    put(fig, 431.4, 141.8, "Gap share")
     groups = [z[z.machine == i].set_index("bin").sort_index() for i in range(2)]
     change = groups[1].contribution - groups[0].contribution
     assert len(change) == len(BINS) and (change > 0).all()
@@ -810,8 +819,9 @@ def response():
             )
         share = 100 * change.iloc[i] / change.sum()
         yp = y0 + hh * (4.5 - i) / 5
-        cell(fig, 434.8, yp, 36, 14.4, blend(BLUE, 0.094 + 0.83 * share / 50))
-        put(fig, 434.8, yp, f"{share:.1f}%", color=("white" if share > 30 else INK))
+        fill = blend(BLUE, 0.094 + 0.88 * share / 50)
+        cell(fig, 432.5, yp, 36, 14.4, fill)
+        put(fig, 432.5, yp, f"{share:.1f}%", color=label_ink(fill))
     for x, t in [
         (82, "(a) Types per bin"),
         (225, "(b) Credit by count"),
