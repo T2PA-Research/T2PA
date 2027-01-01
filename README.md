@@ -1,6 +1,4 @@
-# T2PA: Token-to-Prefix Assignment
-
-Code and aggregate results for *T2PA: Detecting Machine-Generated Text with Token-to-Prefix Assignment*.
+# T2PA: Detecting LLM-Generated Text via Token-to-Prefix Assignment
 
 T2PA scores one passage with one pass of a frozen causal language model. For every token type it normalizes the predicted probabilities across the prefixes of the passage, compares the result with the positions the type occupies, and adds this reverse evidence to a temperature-based forward score. No detector weights are trained.
 
