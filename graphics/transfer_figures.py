@@ -22,6 +22,7 @@ def operations():
     assert set(top.index) == {"synonym", "zero_width_space", "homoglyph", "paraphrase"}
     light = "#6a7b8a"
     accent = "#d69672"
+
     key(
         fig,
         [
@@ -31,25 +32,32 @@ def operations():
         ["Parent", "Matched"],
         85,
         196,
-        173.4,
+        173.8,
         spacing=1.18,
         length=0.85,
     )
-    for x, name in [(29, "Operation"), (70, "Pairs"), (217, "Δ pp"), (251.5, "Lost"), (282, "Won")]:
-        put(fig, x, 180.1, name)
-    bottom, height = 41.3, 129.5
+    for x, name in [
+        (29, "Operation"),
+        (70, "Pairs"),
+        (217, "Change"),
+        (251.5, "Lost"),
+        (282, "Won"),
+    ]:
+        put(fig, x, 180.5, name)
+
+    bottom, height = 43.2, 129.0
     a = axes(fig, 88.5, bottom, 106, height)
     frame(a)
     a.set(xlim=(0.641, 1.011), ylim=(11.5, -0.5), yticks=[])
     a.set_xticks([0.7, 0.8, 0.9, 1], [".7", ".8", ".9", "1"])
     a.spines["left"].set_visible(False)
     a.axhspan(-0.47, 3.48, lw=0, fc="#f9eee8", zorder=-2)
+
     for j, k in enumerate(order):
         y = bottom + height * (11.5 - j) / 12
         r = z.loc[k]
         put(fig, 55, y, OPS[k], ha="right")
         put(fig, 70, y, str(int(r.pairs)), color=MID)
-        # Separate the two handles vertically even if AUROCs coincide (no operation).
         a.plot(
             [r.parent_auc, r.matched_auc],
             [j - 0.238, j + 0.238],
@@ -66,19 +74,21 @@ def operations():
             n = r[name]
             assert int(n) == n
             color = blend(col, 0.04 + 0.91 * n / z.lost.max())
-            cell(fig, x, y, 27.9, 10.24, color)
+            cell(fig, x, y, 27.9, 10.1, color)
             put(fig, x, y, str(int(n)), color=label_ink(color))
-    a.set_xlabel("T2PA AUROC", labelpad=1.10)
+
+    a.set_xlabel("T2PA AUROC", labelpad=2.5)
     put(fig, 149, 6.7, "(a) Same-source changes by operation")
+
     cell(fig, 301, 97, 0.5, 166, "#b9cedd")
-    # These are descriptive shares for the four largest loss counts, not selected interventions.
+
     key(
         fig,
         [Patch(fc=accent), Patch(fc="#dfe8ef")],
         ["First four", "Others"],
         305,
         452,
-        173.4,
+        173.8,
         length=1.25,
         spacing=1.16,
     )
@@ -91,9 +101,11 @@ def operations():
         put(fig, 452.4, y, f"{100 * part:.1f}%", ha="right")
     put(fig, 378.2, 121.6, "(b) Share of all pairs and losses")
     cell(fig, 379, 111.6, 140, 0.5, "#b9cedd")
-    # On the same matched sample, display both the absolute AUROC and rank vs all 11 alternatives.
-    for xx, t in [(346, "Group"), (371, "AUROC"), (406.5, "Rank"), (439, "Gap")]:
+
+    # Within each stratum, compare the matched AUROC with the best other score.
+    for xx, t in [(345.0, "Group"), (369.5, "AUROC"), (407.5, "Rank"), (440.5, "Gap")]:
         put(fig, xx, 100.4, t, ha="right" if t == "Group" else "center")
+
     for q, (category, labels) in enumerate(
         [
             ("decoding", {"greedy": "Greedy", "sampling": "Sampling"}),
@@ -104,14 +116,15 @@ def operations():
         rank, gap, _ = rank_gap(s)
         for j, (k, name) in enumerate(labels.items()):
             y = 84.7 - 31.4 * q - 13.2 * j
-            put(fig, 346, y, name, ha="right")
-            put(fig, 371, y, f"{s.loc[k, 'rpa']:.3f}"[1:])
+            put(fig, 345.0, y, name, ha="right")
+            put(fig, 369.5, y, f"{s.loc[k, 'rpa']:.3f}"[1:])
             c = BLUE if rank[k] == 1 else ALERT
-            cell(fig, 406.5, y, 21, 11.7, blend(c, 0.17))
-            put(fig, 406.5, y, str(rank[k]), color=c)
-            put(fig, 439, y, signed(gap[k]), color=c)
+            cell(fig, 407.5, y, 21, 11.7, blend(c, 0.17))
+            put(fig, 407.5, y, str(rank[k]), color=c)
+            put(fig, 440.5, y, signed(gap[k]), color=c)
+
     cell(fig, 379, 62.25, 140, 0.46, "#b9cedd")
-    put(fig, 380, 21, "(c) Decoding and")
+    put(fig, 380, 21.0, "(c) Decoding and")
     put(fig, 380, 7.3, "repetition penalty")
     save(fig, "fig8_operations")
 
@@ -147,23 +160,22 @@ def evolution():
     )
     y0, gh = 44.5, 38.9
     stride = 40.7
-    first = 68.4
-    w = 101.4
-    xs = [first, first + w + 6.7]
-    put(fig, first - 12.8, 220, "Count", color=MID)
-    # Each panel keeps all 150 human and all 150 generated passages. Adjacent
-    # hundredths form one bin without moving an observation across the cutoff.
+    first = 69.5
+    w = 99.5
+    xs = [first, first + w + 6.5]
+    put(fig, first - 8.5, 220.5, "Count", color=MID)
+
     for j, (model, label) in enumerate(MODEL.items()):
         yy = y0 + (3 - j) * stride
-        put(fig, 53, yy + gh / 2, label, ha="right")
+        put(fig, 52.5, yy + gh / 2, label, ha="right")
         for h, (d, title) in enumerate([("writing", "Writing"), ("xsum", "XSum")]):
             a = axes(fig, xs[h], yy, w, gh)
             frame(a, False)
             a.spines["left"].set_visible(False)
             a.spines["bottom"].set_visible(j == 3)
-            a.set(xlim=(-0.16, 0.48), ylim=(-34, 34), yticks=[])
+            a.set(xlim=(-0.16, 0.48), ylim=(-36.0, 36.0), yticks=[])
             if j == 0:
-                put(fig, xs[h] + w / 2, 220, title)
+                put(fig, xs[h] + w / 2, 220.5, title)
             if j == 3:
                 a.set_xticks([-0.1, 0, 0.2, 0.4], ["−.1", "0", ".2", ".4"])
             else:
@@ -191,34 +203,35 @@ def evolution():
                 a.set_yticks([-30, 0, 30], ["30", "0", "30"])
             a.axhline(0, c="#8492a0", lw=0.58)
             a.axvline(0, c=INK, ls=(0, (2.45, 1.4)), lw=0.81)
-            # AUROC uses all scores before their display binning.
-            a.text(0.467, -19.4, "AUC " + f"{r.auc:.4f}"[1:], ha="right", va="center", color=INK)
+            a.text(0.467, -20.2, "AUC " + f"{r.auc:.4f}"[1:], ha="right", va="center", color=INK)
+
         # One count scale within all eight rows and four detectors.
         for k, (name, title) in enumerate(names):
-            x0 = 310.6 + 41.23 * k
+            x0 = 311.5 + 41.0 * k
             if j == 0:
-                put(fig, x0, 226, title, color=BLUE if k == 0 else INK)
-                put(fig, x0 - 9, 212.8, "FP", color=human)
-                put(fig, x0 + 9, 212.8, "FN", color=gen)
+                put(fig, x0, 226.4, title, color=BLUE if k == 0 else INK)
+                put(fig, x0 - 9.6, 213.2, "FP", color=human)
+                put(fig, x0 + 9.6, 213.2, "FN", color=gen)
             for h, d in enumerate(["writing", "xsum"]):
                 r = f.loc[model, d, name]
                 assert r.positive == r.n - r.positive == 150
                 y = yy + gh * (0.75 - 0.5 * h)
                 if k == 0:
-                    put(fig, 289.8, y, ["W", "X"][h], ha="right", color=MID)
+                    put(fig, 288.4, y, ["W", "X"][h], ha="right", color=MID)
                 for sign, n, co in [(-1, int(r.fp), human), (1, int(150 - r.tp), gen)]:
-                    x = x0 + sign * 9
-
+                    x = x0 + sign * 9.6
                     assert 0 <= n <= 55
                     fill = blend(co, 0.07 + 0.84 * n / 55)
-                    cell(fig, x, y, 16, 16, fill)
+                    cell(fig, x, y, 16.0, 16.0, fill)
                     put(fig, x, y, str(n), color=label_ink(fill))
+
         if j < 3:
             cell(fig, 260.4, yy - 0.9, 384, 0.43, "#d4e1e8")
+
     put(fig, 173.2, 19.2, "T2PA score minus RAID cutoff")
     put(fig, 173.2, 6.7, "(a) Passages per score bin")
-    put(fig, 372, 19.2, "FP = false alarms, FN = misses")
-    put(fig, 372, 6.7, "(b) Errors per 150")
+    put(fig, 372.0, 19.2, "FP = false alarms, FN = misses")
+    put(fig, 372.0, 6.7, "(b) Errors per 150")
     save(fig, "fig9_evolution")
 
 

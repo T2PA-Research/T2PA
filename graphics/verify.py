@@ -6,7 +6,7 @@ from records import main, follow
 from paired_inputs import validate_against
 from example import replay
 from primary_figures import evidence
-from pipeline import SOURCE, measured_layout
+from pipeline import SOURCE, measured_layout, editable, sync_observed_frames
 from xml.etree import ElementTree as ET
 
 
@@ -42,7 +42,13 @@ def example_checks():
     assert d["doc"]["first"] + 4 <= d["doc"]["prefixes"] and d["flag"]
     np.testing.assert_allclose(d["q"].sum(), 1, atol=1e-14)
     np.testing.assert_allclose(d["D"], np.mean(np.log(d["total"] / (2 * d["pv"][:2]))), atol=1e-14)
-    measured_layout(ET.parse(SOURCE).getroot())
+    svg = ET.parse(SOURCE)
+    measured_layout(svg.getroot())
+    drawing = editable()
+    first = ET.tostring(drawing.getroot())
+    assert first == ET.tostring(ET.parse(SOURCE.with_suffix(".drawio")).getroot())
+    sync_observed_frames(svg, drawing)
+    assert first == ET.tostring(drawing.getroot())
     print("Worked examples, passage score and vector marks verified")
 
 

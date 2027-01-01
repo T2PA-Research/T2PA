@@ -32,9 +32,9 @@ def edits():
     a.axis("off")
     # Show each cell of the original-by-revised table as a band of true width.
     x0, x1 = 32.5, 152
-    hi = 123
-    scale = 84 / m
-    gap = 12
+    hi = 124.5
+    scale = 79.0 / m
+    gap = 10.0
     col = [BLUE, "#b44436", SLOPE, "#697685"]
 
     def flow(start, end, n, c):
@@ -72,14 +72,14 @@ def edits():
                 color=BLUE if not i else ALERT,
                 ha="right" if not j else "left",
             )
-    put(fig, 32, 141.3, "Original")
-    put(fig, 152, 141.3, "Both edited")
-    put(fig, 92.5, 131.1, "Correct order", color=BLUE)
+    put(fig, 32, 141.8, "Original")
+    put(fig, 152, 141.8, "Both edited")
+    put(fig, 92.5, 132.2, "Correct order", color=BLUE)
     put(fig, 92.5, hi - stable * scale / 2, f"{stable:,} kept", color="white")
-    put(fig, 54.7, hi - stable * scale - 10.9, f"{lost} lost", color="white")
-    put(fig, 40, 16.9, f"{won} recovered", color=col[2])
-    put(fig, 139, 16.9, f"{wrong} still wrong", color=MID)
-    put(fig, 92.5, 6, "(a) T2PA on the same pairs")
+    put(fig, 54.7, hi - stable * scale - 10.2, f"{lost} lost", color="white")
+    put(fig, 40, 20.6, f"{won} recovered", color=col[2])
+    put(fig, 139, 20.6, f"{wrong} still wrong", color=MID)
+    put(fig, 92.5, 6.2, "(a) T2PA on the same pairs")
     cell(fig, 189, 81, 0.52, 127, "#b9cbd8")
     # Display the same four versions for all methods. Count ties as half a pair.
     names = [
@@ -139,9 +139,10 @@ def edits():
         for xx, nn in [(396, ("H-edit", "G")), (435, ("H", "G-edit"))]:
             yy = 29 + 102.5 * (len(names) - 0.5 - i) / len(names)
             pct = z.loc[(name, *nn)].after * 100 / m
-            cell(fig, xx, yy, 36, 13.5, blend(BLUE, 0.075 + 0.38 * (pct - 60) / 35))
-            put(fig, xx, yy, f"{pct:.2f}")
-    put(fig, 321.2, 6.15, "(b) Generated draft ranked higher (%)")
+            fill = blend(BLUE, 0.075 + 0.38 * (pct - 60) / 35)
+            cell(fig, xx, yy, 36, 13.5, fill)
+            put(fig, xx, yy, f"{pct:.2f}", color=label_ink(fill))
+    put(fig, 321.2, 6.2, "(b) Generated draft ranked higher (%)")
     save(fig, "fig5_edits")
 
 
@@ -201,7 +202,7 @@ def risk():
             )
             a.set_xticklabels(["3.5", "4", "4.5", "5"])
             a.axvline(5, ls=TRACE_DASH, c=gold, lw=0.86, zorder=1)
-        a.set_xlabel("Test FPR (%)", labelpad=1.5)
+        a.set_xlabel("Test FPR (%)", labelpad=2.6)
         z = tab.loc[methods]
         assert (z.pairs == 1483).all()
         xx = 100 * z.fp / z.pairs
@@ -216,9 +217,9 @@ def risk():
         # Direct readouts are percentages at the marked point (not estimates of a curve).
         for k, (dx, dy, align) in enumerate(
             (
-                [(4, -6, "left"), (-5, -11, "right"), (4, 1, "left"), (4, -4, "left")]
+                [(4.5, -8, "left"), (-1, 8, "right"), (4.5, 0.5, "left"), (4.5, -3.5, "left")]
                 if not j
-                else [(4, 0.4, "left"), (3, 9, "center"), (-1, 8, "center"), (4, -3, "left")]
+                else [(-5, 1, "right"), (-1, 9.5, "left"), (-1, 7.2, "center"), (4.5, -2.8, "left")]
             )
         ):
             name = methods[k]
@@ -366,25 +367,33 @@ def witness():
         fig,
         [Patch(fc=c, ec="#7994a7" if j == 2 else "none", lw=0.45) for j, c in enumerate(swatches)],
         ["we", "we let", "we let it"],
-        0,
-        fig.W,
+        37.0,
+        159.0,
         69.4,
-        length=1.10,
-        spacing=1.18,
+        length=1.0,
+        spacing=0.90,
     )
+    bar_left, bar_w = 37.0, 122.0
     for i, p in enumerate([a, b]):
-        y = 53.4 - 20 * i
+        y = 53.4 - 20.0 * i
         net, w = evidence(p, [0, 1, 2])
-        put(fig, 33.0, y, ("Before", "After")[i], ha="right")
-        left = 39.0
+        put(fig, 32.0, y, ("Before", "After")[i], ha="right")
+        left = bar_left
         for j, (q, co) in enumerate(zip(w[1][0], swatches)):
-            x = left + q * 125 / 2
-            cell(fig, x, y, q * 125 - 0.5, 15.45, co)
+            x = left + q * bar_w / 2
+            cell(fig, x, y, q * bar_w - 0.5, 15.45, co)
             if j == 1:
                 put(fig, x, y, short(q), color="white")
-            left += q * 125
-        put(fig, 196.0, y, signed(net, 4).replace("0.", "."), color=ALERT if net < 0 else BLUE)
-    put(fig, 195.5, 74.55, "A")
+            left += q * bar_w
+        put(
+            fig,
+            195.5,
+            y,
+            signed(net, 4).replace("0.", "."),
+            color=ALERT if net < 0 else BLUE,
+        )
+
+    put(fig, 195.5, 74.55, "A (all 3)")
     put(fig, 109.05, 9.05, "(b) Prefix probability given “it”")
     save(fig, "fig1_witness")
 
@@ -503,33 +512,35 @@ def contrasts():
     put(fig, 108, 6.9, "(a) RAID gain over NTS (pp)")
     put(fig, 342.1, 79.2, "(b) HART gain over NTS (pp)")
     cell(fig, 341.7, 69.7, 218, 0.45, "#bccdd8")
-    # Sort the *same* sources three ways. A single rank per group; actual gaps in pp.
-    left = 284.6
-    step = 8.95
-    put(fig, 282, 60.3, "Group", ha="right", color=MID)
+    # The minimum margin need not correspond to the worst rank.
+    left, step = 270.8, 7.35
+    put(fig, 266.4, 60.3, "Group", ha="right", color=MID)
     put(fig, left + 6 * step, 60.3, "Rank of 12", color=MID)
-    put(fig, 409, 60.3, "First", color=MID)
-    put(fig, 438.8, 60.3, "Min Δ", color=MID)
-    for j, (name, category, keys) in enumerate(
+    put(fig, 372.0, 60.3, "First", color=MID)
+    put(fig, 405.0, 60.3, "Case", color=MID)
+    put(fig, 440.0, 60.3, "Min Δ", color=MID)
+    for j, (name, category, labels) in enumerate(
         [
-            ("Domain", "domain", DOMAIN),
-            ("Generator", "generator", list(GEN)),
-            ("Operation", "view", list(OPS)),
+            ("Domain", "domain", {d: d.capitalize() for d in DOMAIN}),
+            ("Generator", "generator", GEN),
+            ("Operation", "view", OPS),
         ]
     ):
         y = 46 - j * 13.05
-        scores = comparison("matched", category, keys)
+        scores = comparison("matched", category, list(labels))
         rank, gap, _ = rank_gap(scores)
         assert (gap != 0).all() and ((rank == 1) == (gap > 0)).all()
-        put(fig, 282, y, name, ha="right")
-        for i, k in enumerate(sorted(keys, key=lambda k: (rank[k], -gap[k]))):
+        put(fig, 266.4, y, name, ha="right")
+        for i, k in enumerate(sorted(labels, key=lambda k: (rank[k], -gap[k]))):
             x = left + step * (i + 0.5)
             win = rank[k] == 1
             col = BLUE if win else ALERT
             cell(fig, x, y, step - 0.58, 11.9, blend(col, 0.92 if win else 0.15))
             put(fig, x, y, str(rank[k]), color="white" if win else ALERT)
-        put(fig, 409, y, f"{(rank == 1).sum()}/{len(keys)}")
-        put(fig, 452.1, y, signed(gap.min()), ha="right", color=BLUE if gap.min() > 0 else ALERT)
+        worst = gap.idxmin()
+        put(fig, 372.0, y, f"{(rank == 1).sum()}/{len(labels)}")
+        put(fig, 405.0, y, labels[worst])
+        put(fig, 452.2, y, signed(gap[worst]), ha="right", color=BLUE if gap[worst] > 0 else ALERT)
     put(fig, 337.5, 6.9, "(c) Matched AUROC and worst gap (pp)")
     save(fig, "fig3_contrasts")
 
@@ -570,7 +581,7 @@ def identity():
         ["Equal count", "Free shuffle", "Retained gain", "95% interval for loss"],
         0,
         384,
-        163.9,
+        164.6,
         length=1.4,
         spacing=1.5,
     )
@@ -580,16 +591,16 @@ def identity():
     ids = [0, 1, 2, 4, 3]
     counts = np.array(v["counts"])[ids]
     assert counts[2] == counts[3] != counts[4] and len(set(v["window"][:5])) == 5
-    slots = np.array([124.2, 103.6, 83, 62.4, 41.8])
-    put(fig, 1, 146, "Type", ha="left", color=MID)
-    put(fig, 44, 146, "Count", color=MID)
+    slots = np.array([130.0, 110.2, 90.4, 70.6, 50.8])
+
+    put(fig, 1, 150.5, "Type", ha="left", color=MID)
+    put(fig, 44, 150.5, "Count", color=MID)
     for i, x in enumerate((72, 105)):
         col = (freq, free)[i]
-        put(fig, x + 6, 146, ["Equal", "Free"][i], color=col)
+        put(fig, x + 6, 150.5, ["Equal", "Free"][i], color=col)
         for u in range(5):
             y = slots[u]
             if u < 2:
-                # Two locks give immutable positions a different shape from a singleton.
                 a.add_patch(Arc((x, y + 1), 4.3, 6, theta1=0, theta2=180, lw=0.9, edgecolor=INK))
                 a.add_patch(Rectangle((x - 3.4, y - 3.65), 6.8, 5.25, fc=INK, lw=0))
                 continue
@@ -616,25 +627,30 @@ def identity():
                 fc=col if i or (counts[2:] == counts[u]).sum() > 1 else "white",
                 zorder=4,
             )
+
     for j, k in enumerate(ids):
         if j < 2:
-            a.axhspan(slots[j] - 9.2, slots[j] + 9.2, color="#e9f1f7", lw=0, zorder=-3)
+            a.axhspan(slots[j] - 8.8, slots[j] + 8.8, color="#e9f1f7", lw=0, zorder=-3)
         put(fig, 1, slots[j], v["window"][k], ha="left", color=INK)
         put(fig, 44, slots[j], str(counts[j]))
-    put(fig, 68, 19.5, f"Row {v['first']} after “{v['window'][0]}”")
-    put(fig, 68, 6.45, "(a) Allowed exchanges")
-    cell(fig, 141, 92, 0.52, 133, "#c8d6e1")
-    left = 187
-    width = 192
-    ax = axes(fig, left, 26, width, 133)
+
+    a.scatter(5.5, 34.4, s=21.2, ec=freq, fc="white", lw=0.88, zorder=4)
+    put(fig, 12.7, 34.4, "No equal-count match shown", ha="left", color=MID)
+    put(fig, 68.0, 19.6, f"Row {v['first']} after “{v['window'][0]}”")
+    put(fig, 68.0, 6.45, "(a) Allowed exchanges")
+
+    cell(fig, 141.5, 92, 0.52, 136, "#c8d6e1")
+
+    left, bottom, width, height = 187, 28.0, 192, 132.0
+    ax = axes(fig, left, bottom, width, height)
     quiet(ax)
     ax.set(xlim=(0, 8.37), ylim=(5.5, -0.5), yticks=range(6), xticks=[0, 2, 4, 6, 8])
     ax.set_yticklabels(["RAID", "L3", "L2", "L1", "Mean", "Matched"])
     ax.tick_params(axis="y", pad=3)
     ax.axvline(0, lw=0.58, c=MID)
-    put(fig, 411, 170, "Lost")
-    put(fig, 441, 170, "Kept")
-    # Locate output columns above the two rows of numbers without squeezing the rows.
+    put(fig, 411, 170.5, "Lost")
+    put(fig, 441, 170.5, "Kept")
+
     for i, t in enumerate(order):
         r = [q.loc[t, method] for method in ("frequency", "free")]
         assert r[0].new == r[1].new
@@ -642,23 +658,24 @@ def identity():
         if i == 4:
             ax.axhspan(i - 0.5, i + 0.5, fc="#ecf3f8", lw=0, zorder=-2)
         for j, b in enumerate(r):
-            y = i + (j - 0.5) * 0.49
+            y = i + (j - 0.5) * 0.495
             col = (freq, free)[j]
             keep = 100 * (b.old - base[t])
             assert 0 < b.low < b.delta_pp < b.high < 8.37 and keep > 0
             np.testing.assert_allclose(g, keep + b.delta_pp, atol=1e-10)
-            ax.barh(y, g, height=0.346, lw=0, fc=rest, zorder=1)
-            ax.barh(y, b.delta_pp, height=0.346, lw=0, fc=col, zorder=2)
+            ax.barh(y, g, height=0.34, lw=0, fc=rest, zorder=1)
+            ax.barh(y, b.delta_pp, height=0.34, lw=0, fc=col, zorder=2)
             ax.plot(
                 [b.low, b.high], [y, y], lw=2.15, color="white", solid_capstyle="butt", zorder=3
             )
             ax.plot([b.low, b.high], [y, y], lw=0.92, color=INK, solid_capstyle="butt", zorder=4)
-            ax.vlines([b.low, b.high], y - 0.103, y + 0.103, lw=1.85, color="white", zorder=3)
-            ax.vlines([b.low, b.high], y - 0.1, y + 0.1, lw=0.83, color=INK, zorder=5)
-            ax.vlines(g, y - 0.173, y + 0.173, lw=1.08, color=BLUE, zorder=4)
-            yp = 26 + 133 * (5.5 - y) / 6
+            ax.vlines([b.low, b.high], y - 0.10, y + 0.10, lw=1.85, color="white", zorder=3)
+            ax.vlines([b.low, b.high], y - 0.098, y + 0.098, lw=0.83, color=INK, zorder=5)
+            ax.vlines(g, y - 0.17, y + 0.17, lw=1.08, color=BLUE, zorder=4)
+            yp = bottom + height * (5.5 - y) / 6.0
             put(fig, 411, yp, f"{b.delta_pp:.2f}", color=col)
             put(fig, 441, yp, f"{keep:.2f}", color=BLUE)
+
     put(fig, 300, 6.45, "(b) AUROC gain over the forward term (pp)")
     save(fig, "fig4_identity")
 
@@ -678,13 +695,13 @@ def response():
     joint = data("type_joint")
     pos, mid, neg = SLOPE, "#ccd7df", CONTR
     # The two axes are D in nats and C in nats. The disjoint top strip counts D >= 5.
-    a = axes(fig, 23, 43.6, 127, 87.1)
+    a = axes(fig, 24, 44.5, 125, 86.2)
     frame(a, True, "#8398ab")
     a.set(xlim=(-1, 5.5), ylim=(0, 5), xticks=[-1, 0, 1, 2, 3, 4, 5], yticks=[0, 1, 2, 3, 4, 5])
     a.tick_params(axis="x", pad=2.67)
-    a.set_xlabel("Spread C", labelpad=1.17)
+    a.set_xlabel("Spread C", labelpad=2.5)
     a.set_ylabel("D", labelpad=0.16)
-    tail = axes(fig, 23, 137.2, 127, 9.3)
+    tail = axes(fig, 24, 137.2, 125, 9.3)
     tail.set(xlim=(-1, 5.5), ylim=(0, 1))
     tail.axis("off")
     put(fig, 19, 141.85, "≥5", ha="right")
@@ -764,9 +781,9 @@ def response():
         length=0.83,
         spacing=1.05,
     )
-    # Same count rows as the paired contributions. Top: human. Bottom: generated.
-    y0, hh = 43.6, 91
-    b = axes(fig, 183, y0, 104, hh)
+    # Use the same human and generated markers as the adjacent contribution panel.
+    y0, hh = 44.5, 90.0
+    b = axes(fig, 190.0, y0, 97.5, hh)
     quiet(b)
     b.set(
         xlim=(0, 100),
@@ -775,34 +792,52 @@ def response():
         yticks=range(5),
         yticklabels=BINS,
     )
-    b.tick_params(axis="y", pad=2.5)
-    b.set_xlabel("Types (%)", labelpad=1.2)
-    put(fig, 171.2, 141.8, "Count")
-    c = axes(fig, 310, y0, 98, hh)
+    b.tick_params(axis="y", pad=10.5)
+    b.set_xlabel("Types (%)", labelpad=2.5)
+    put(fig, 170.5, 141.8, "Count")
+
+    mg = axes(fig, 180.5, y0, 8.5, hh)
+    mg.set(xlim=(0, 1), ylim=(4.5, -0.5))
+    mg.axis("off")
+
+    c = axes(fig, 310.0, y0, 98.0, hh)
     quiet(c)
     c.set(xlim=(-0.058, 0.049), ylim=(4.5, -0.5), yticks=[])
     c.set_xticks([-0.05, 0, 0.04], ["−.05", "0", ".04"])
     c.axvline(0, color="#607387", ls=(0, (2.5, 1.8)), lw=0.76, zorder=0)
-    c.set_xlabel("Contribution to A", labelpad=1.2)
+    c.set_xlabel("Contribution to A", labelpad=2.5)
     put(fig, 431.4, 141.8, "Gap share")
+
     groups = [z[z.machine == i].set_index("bin").sort_index() for i in range(2)]
     change = groups[1].contribution - groups[0].contribution
     assert len(change) == len(BINS) and (change > 0).all()
+
     for i in range(len(BINS)):
         ends = []
         for j, frame0 in enumerate(groups):
             r = frame0.loc[i]
             ends.append(r.contribution)
-            left = 0
+            left = 0.0
+            ybar = i + (j - 0.5) * 0.411
             for n, col in [
                 (r.positive, pos),
                 (r.types - r.positive - r.floor, mid),
                 (r.floor, neg),
             ]:
                 width = 100 * n / r.types
-                b.barh(i + (j - 0.5) * 0.411, width, height=0.347, left=left, color=col, lw=0)
+                b.barh(ybar, width, height=0.347, left=left, color=col, lw=0)
                 left += width
             np.testing.assert_allclose(left, 100)
+            mg.scatter(
+                0.55,
+                ybar,
+                fc=["white", PURPLE][j],
+                ec=[OCHRE, PURPLE][j],
+                marker=["s", "o"][j],
+                s=[11.5, 12.5][j],
+                lw=[0.82, 0.40][j],
+                zorder=4,
+            )
         if i == 0:
             c.axhspan(-0.43, 0.43, color="#eaf2f8", lw=0, zorder=-4)
         c.plot(ends, [i, i], lw=2.15, color="#99aebe", zorder=1)
@@ -824,7 +859,7 @@ def response():
         put(fig, 432.5, yp, f"{share:.1f}%", color=label_ink(fill))
     for x, t in [
         (82, "(a) Types per bin"),
-        (225, "(b) Credit by count"),
+        (237, "(b) Credit by count"),
         (376, "(c) Mean gap by count"),
     ]:
         put(fig, x, 6.85, t)

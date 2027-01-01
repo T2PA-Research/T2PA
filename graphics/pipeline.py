@@ -203,6 +203,36 @@ def render(source=SOURCE):
     return pdf, (W, H, len(labels), size)
 
 
+def sync_observed_frames(svg, drawing):
+    """Project observed-token frames into their draw.io parent, in four units per bp."""
+    nodes = {c.get("id"): c for c in drawing.findall(".//mxCell")}
+    hits = svg.findall(".//{*}path[@data-hit]")
+    assert len(hits) == 5
+    for hit in hits:
+        cell = nodes[hit.get("id")]
+        parent = nodes[cell.get("parent")].find("mxGeometry")
+        box = cell.find("mxGeometry")
+        # Always start from the absolute bounds of the SVG. The previous draw.io
+        # position may already include the white inset from a prior export.
+        points = re.findall(r"[ML](-?[0-9.]+) (-?[0-9.]+)", hit.get("d"))
+        assert len(points) == 4
+        xs, ys = zip(*[(4 * float(x), 4 * float(y)) for x, y in points])
+        for axis, length, coords in (("x", "width", xs), ("y", "height", ys)):
+            box.set(axis, num(min(coords) - float(parent.get(axis))))
+            box.set(length, num(max(coords) - min(coords)))
+        style = dict(item.split("=", 1) for item in cell.get("style").strip(";").split(";"))
+        style["strokeColor"] = hit.get("stroke")
+        style["strokeWidth"] = num(4 * float(hit.get("stroke-width")))
+        cell.set("style", "".join(f"{k}={v};" for k, v in style.items()))
+
+
+def editable():
+    """Return a fresh editable copy without altering the SVG or drawing on disk."""
+    drawing = ET.parse(SOURCE.with_suffix(".drawio"))
+    sync_observed_frames(ET.parse(SOURCE), drawing)
+    return drawing
+
+
 def diagram():
     pdf, summary = render()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -211,4 +241,16 @@ def diagram():
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--drawio", type=Path, help="Also write an editable copy of Figure 2")
+    args = parser.parse_args()
     diagram()
+    if args.drawio:
+        if (
+            args.drawio.suffix != ".drawio"
+            or args.drawio.resolve() == SOURCE.with_suffix(".drawio").resolve()
+        ):
+            parser.error("Choose a separate .drawio output file")
+        editable().write(args.drawio, encoding="utf-8", xml_declaration=True)
